@@ -6,6 +6,7 @@ import type { ReactNode } from "react"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Separator } from "@/components/ui/separator"
+import { StableColumns } from "@/components/forms/StableColumns"
 import { ClinicalYesNo } from "@/components/ClinicalYesNo"
 import { TagInput, type Tag } from "@/components/TagInput"
 import { RejectionNote } from "@/components/forms/PreopFormPresentational"
@@ -45,7 +46,7 @@ export function PreopAnamnesisFields({
   const t = useTranslations()
   return (
     <div className="space-y-3">
-      <div className={columns ? "lg:columns-2 lg:gap-x-10 [&>*]:mb-3 [&>*]:break-inside-avoid [&>[data-slot=separator]]:hidden" : "space-y-3"}>
+      <StableColumns columns={columns}>
       {/* Allergies */}
       {shownField("allergies") && (<>
       <div className="flex items-center gap-2">
@@ -249,7 +250,7 @@ export function PreopAnamnesisFields({
         })}
       </div>
       </>)}
-      </div>
+      </StableColumns>
       {children}
     </div>
   )
