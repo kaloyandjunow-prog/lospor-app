@@ -4,6 +4,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { isTypedMedication } from "@lospor/core/preop-orders"
 import { TagInput, type Tag } from "./TagInput"
+import { diagnosisFreeTextRow } from "@/components/forms/diagnosis-free-text"
 
 /**
  * A current medication not in the list, typed as written (10.6.0). Where the
@@ -109,5 +110,13 @@ describe("several entries typed or pasted with commas (10.9.0)", () => {
     render(<TagInput<Drug> value={[]} onChange={onChange} searchUrl="/api/search/icd10" renderSuggestion={item => ({ label: item.name })} allowFreeText={false} />)
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "I10, E11" } })
     expect(onChange).not.toHaveBeenCalled()
+  })
+
+  it("splits at commas where the field has the typed-as-written row too: drugs and diagnoses, coded lists that the hospital opened", () => {
+    const onChange = vi.fn()
+    vi.stubGlobal("fetch", vi.fn(async () => ({ json: async () => [] })))
+    render(<TagInput<Drug> value={[]} onChange={onChange} searchUrl="/api/search/icd10" renderSuggestion={item => ({ label: item.name })} allowFreeText={false} freeTextRow={diagnosisFreeTextRow(key => key)} />)
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "I10 plus, rare syndrome, " } })
+    expect(onChange).toHaveBeenCalledWith([{ label: "I10 plus" }, { label: "rare syndrome" }])
   })
 })

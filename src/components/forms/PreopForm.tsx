@@ -54,6 +54,7 @@ import { LabResultsSection } from "@/components/forms/sections/LabResultsSection
 import { PreopMedicationInstructionsSection, PreopWardOrdersSection } from "@/components/forms/PreopOrdersSections"
 import { PreopPremedicationOrderSection } from "@/components/forms/PreopPremedicationOrder"
 import { preopSectionConfigFor, preopVitalsRequirementFor } from "@lospor/core/preop-orders"
+import { diagnosisFreeTextRow } from "@/components/forms/diagnosis-free-text"
 import { PreopMedicationsField } from "@/components/forms/PreopMedicationsField"
 import { PreopCaseSection, PreopDemographicsSection } from "@/components/forms/PreopPatientSections"
 import { PreopQuestionList, type PreopPendingSuggestion, type PreopQuestionAnswer } from "@/components/forms/PreopQuestionList"
@@ -504,7 +505,7 @@ export function PreopForm({ defaultValues, onSubmit, onAutoSave, layoutMode = "s
 
       {/* ── Case tab ─────────────────────────────────────────────── */}
       <div className={layoutMode === "tabs" && activeTab !== "case" ? "hidden" : ""}>
-      <PreopCaseSection control={control} setValue={setValue} register={register} fieldErrors={fieldErrors} fe={fe} rejectionOf={rejectionOf} questionList={() => questionList("case_details")} shown={shown} shownField={shownField} locale={locale} procedureUndetermined={!!procedureUndetermined} />
+      <PreopCaseSection control={control} setValue={setValue} register={register} fieldErrors={fieldErrors} fe={fe} rejectionOf={rejectionOf} questionList={() => questionList("case_details")} shown={shown} shownField={shownField} locale={locale} procedureUndetermined={!!procedureUndetermined} diagnosesFreeText={!!sectionConfig.diagnosesFreeText} />
       </div>
 
       {/* ── History tab ──────────────────────────────────────────── */}
@@ -529,6 +530,7 @@ export function PreopForm({ defaultValues, onSubmit, onAutoSave, layoutMode = "s
                 labelBg: item.descriptionBg,
               })}
               allowFreeText={false}
+              freeTextRow={sectionConfig.diagnosesFreeText ? diagnosisFreeTextRow(t) : undefined}
               minSearchLength={2}
               placeholder={t("preop.historyPlaceholder")}
             />

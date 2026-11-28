@@ -1216,6 +1216,8 @@
     "medicationsPlaceholder": "No patient-identifying information — list current medications with doses and frequency…",
     "medicationAddTyped": "Add “{typed}” as written",
     "medicationTypedMark": "typed",
+    "diagnosisAddTyped": "Add “{typed}” as written",
+    "diagnosisTypedMark": "typed",
     "vitalsSection": "Physical examination — Vitals",
     "bloodPressure": "Blood Pressure (mmHg)",
     "unableToObtain": "Unable to obtain",
