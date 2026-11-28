@@ -1756,7 +1756,7 @@
     "bloodLoss": "Очаквана кръвозагуба (mL)",
     "bloodLossOptionalHint": "По желание — случаят може да бъде завършен и без нея.",
     "complicationsSection": "Интраоперативни усложнения",
-    "complicationsSummaryTitle": "Обобщение на усложненията",
+    "complicationsSummaryTitle": "Дневник на събитията",
     "complicationsPlaceholder": "Без лични данни — опишете усложненията…",
     "continuePostop": "Продължи към следоперативен",
     "techniquePicker": {

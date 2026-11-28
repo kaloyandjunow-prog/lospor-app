@@ -1756,7 +1756,7 @@
     "bloodLoss": "Estimated blood loss (mL)",
     "bloodLossOptionalHint": "Optional — the case can be completed without it.",
     "complicationsSection": "Complications & Event Log",
-    "complicationsSummaryTitle": "Complications summary",
+    "complicationsSummaryTitle": "Event log",
     "complicationsPlaceholder": "No patient-identifying information — additional notes…",
     "continuePostop": "Continue to Postoperative",
     "techniquePicker": {
