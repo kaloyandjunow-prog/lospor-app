@@ -22,7 +22,9 @@ import {
   type AirwayPatient,
   type AirwayTimeChoice,
 } from "@lospor/core/airway-smart"
-import { instantFromLocalTime, localTimeOf } from "@lospor/core/intraop-time"
+import { localTimeOf } from "@lospor/core/intraop-time"
+import { clockTimeFromHhmm, instantWithinCase } from "@lospor/core/time-entry"
+import { CaseTimeWheel } from "@/components/time/CaseTimeWheel"
 import { clinicalRecordId } from "@lospor/core/clinical-record-id"
 
 /**
@@ -85,8 +87,11 @@ export function AirwaySmartPanel({
 
   const conflict = request.replaces ? null : airwayPrimaryConflict(entries, request.device)
   const replacementId = request.replaces?.id ?? conflict?.id ?? null
-  const pickedInstant = timeZone && /^\d{1,2}:\d{2}$/.test(picked)
-    ? instantFromLocalTime(new Date(startedAt ?? now()), picked, timeZone)?.toISOString() ?? null
+  const pickedClock = clockTimeFromHhmm(picked)
+  // The first such time at or after the start of the case (not the day of the start): 23:55 after a 23:50 start is five
+  // minutes in, 00:05 is the next day, and 23:45 is before the case and is refused.
+  const pickedInstant = timeZone && pickedClock
+    ? instantWithinCase(pickedClock, { timeZone, startedAt: startedAt ? new Date(startedAt) : null, now: new Date(now()) })?.toISOString() ?? null
     : null
   const timeMissing = ((choice === "start" || choice === "now") && startedAt == null)
     || (choice === "timeline" && !request.at)
@@ -202,9 +207,7 @@ export function AirwaySmartPanel({
           </button>
           <button type="button" data-testid="airway-smart-time-pick" className={pill(choice === "pick")} onClick={() => setChoice("pick")}>{t("pickTime")}</button>
           {choice === "pick" && (
-            <input type="time" step={300} value={picked} aria-label={t("time")} data-testid="airway-smart-time-input"
-              onChange={event => setPicked(event.target.value)}
-              className="px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-600 bg-transparent font-mono text-sm" />
+            <CaseTimeWheel value={picked} onChange={setPicked} outside={pickedClock != null && !pickedInstant} testId="airway-smart-time-input" />
           )}
         </div>
       </div>

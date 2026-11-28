@@ -130,4 +130,44 @@ describe("Smart selection, the Vascular access tab (10.2.0)", () => {
     expect(screen.getByTestId("vascular-smart-line-2").textContent).toContain("placedHere")
     expect(screen.queryByTestId("vascular-smart-fail-1")).toBeNull()
   })
+
+  describe("a time picked across midnight (10.9.0)", () => {
+    const LATE_START = "2026-11-02T23:50:00.000Z"
+    const AFTER_MIDNIGHT = "2026-11-03T00:22:00.000Z"
+    const pickTime = (digits: string) => {
+      fireEvent.click(screen.getByTestId("vascular-smart-card-PERIPHERAL"))
+      fireEvent.click(screen.getByTestId("vascular-smart-time-pick"))
+      fireEvent.change(screen.getByTestId("time-wheel-typed"), { target: { value: digits } })
+    }
+
+    it("uses the 24-hour wheel, never the browser time field", () => {
+      setup({ startedAt: LATE_START, now: () => AFTER_MIDNIGHT })
+      fireEvent.click(screen.getByTestId("vascular-smart-card-PERIPHERAL"))
+      fireEvent.click(screen.getByTestId("vascular-smart-time-pick"))
+      expect(document.querySelector("input[type=time]")).toBeNull()
+      expect(screen.getByTestId("time-wheel-hours")).toBeTruthy()
+    })
+
+    it("puts 23:55 five minutes after a 23:50 start, not a day later", () => {
+      const { onChange } = setup({ startedAt: LATE_START, now: () => AFTER_MIDNIGHT })
+      pickTime("2355")
+      fireEvent.click(screen.getByTestId("vascular-smart-add"))
+      expect(saved(onChange)[0]!.insertedAt).toBe("2026-11-02T23:55:00.000Z")
+    })
+
+    it("puts 00:05 on the next day", () => {
+      const { onChange } = setup({ startedAt: LATE_START, now: () => AFTER_MIDNIGHT })
+      pickTime("0005")
+      fireEvent.click(screen.getByTestId("vascular-smart-add"))
+      expect(saved(onChange)[0]!.insertedAt).toBe("2026-11-03T00:05:00.000Z")
+    })
+
+    it("refuses 23:45, which is before the case, and says so", () => {
+      const { onChange } = setup({ startedAt: LATE_START, now: () => AFTER_MIDNIGHT })
+      pickTime("2345")
+      expect(screen.getByTestId("vascular-smart-time-input-outside")).toBeTruthy()
+      expect((screen.getByTestId("vascular-smart-add") as HTMLButtonElement).disabled).toBe(true)
+      expect(onChange).not.toHaveBeenCalled()
+    })
+  })
 })
