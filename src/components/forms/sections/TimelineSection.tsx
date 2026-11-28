@@ -9,7 +9,6 @@ import { clockTimeFromHhmm, formatClockTime, type ClockTime } from "@lospor/core
 import { CasePopover } from "./CasePopover"
 import { DayStepper } from "@/components/forms/shared/DayStepper"
 import { EndCorrectionReasons } from "./EndCorrectionReasons"
-import { Label } from "@/components/ui/label"
 import type { IntraopFormFields, IntraopData } from "@/components/forms/IntraopForm"
 import {
   buildIntraopEndTiming,
@@ -216,12 +215,11 @@ export function TimelineSection({
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         {/* START CASE: one button; the time is chosen in the floating card it opens */}
         <div className="relative space-y-1">
-          <Label className={timeErrors.startTime ? "text-red-600 dark:text-red-400" : ""}>{t("intraop.startTime")} <span className="text-red-500">*</span> {timeErrors.startTime && <span className="font-normal">{t("intraop.timeline.required")}</span>}</Label>
           <div className={`flex items-center gap-2 ${timeErrors.startTime ? "ring-2 ring-red-400 rounded-lg p-0.5" : ""}`}>
             <Controller name="startTime" control={control} render={({ field }) => (
               field.value
                 // Once start time is set the field is locked — show as read-only badge
-                ? <span data-testid="intraop-start-locked" className="text-sm font-semibold text-slate-700 dark:text-slate-200 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-[#2a2a2a] border border-slate-200 dark:border-[#3a3a3a] font-mono">{savedStartKey ? `${formatDay(savedStartKey)} · ` : ""}{field.value} <span className="text-xs font-normal text-slate-400 ml-1">{t("intraop.timeline.locked")}</span></span>
+                ? <span data-testid="intraop-start-locked" className="text-xs font-semibold px-3 py-1.5 rounded-full border-2 border-blue-500 bg-blue-500 text-white whitespace-nowrap font-mono">{t("intraop.timeline.startCase")} · {savedStartKey ? `${formatDay(savedStartKey)} · ` : ""}{field.value} <span className="text-[10px] font-normal opacity-70 ml-1">{t("intraop.timeline.locked")}</span></span>
                 : <></>
             )} />
             {!watch("startTime") && !watch("endTime") && (
@@ -232,6 +230,7 @@ export function TimelineSection({
               </button>
             )}
           </div>
+          {timeErrors.startTime && <p className="text-xs font-semibold text-red-600 dark:text-red-400">{t("intraop.timeline.required")}</p>}
           {!watch("startTime") && popover === "start" && (
             <CasePopover onClose={closePopover} testId="intraop-start-popover" tone="start">
               <button type="button" data-testid="intraop-start-now"
@@ -255,7 +254,6 @@ export function TimelineSection({
 
         {/* END CASE: the same card; once ended, the end day and a time chip that opens it to change the end */}
         <div className="relative space-y-1">
-          <Label className={timeErrors.endTime ? "text-red-600 dark:text-red-400" : ""}>{t("intraop.endTime")} <span className="text-red-500">*</span> {timeErrors.endTime && <span className="font-normal">{t("intraop.timeline.required")}</span>}</Label>
           <div className={`flex items-center gap-2 flex-wrap ${timeErrors.endTime ? "ring-2 ring-red-400 rounded-lg p-0.5" : ""}`}>
             {/* The end date: the start's, the next day when the end time is earlier. */}
             {watch("endTime") ? <DayStepper
@@ -271,8 +269,8 @@ export function TimelineSection({
             /> : null}
             {watch("endTime") ? (
               <button type="button" data-testid="intraop-end-time" onClick={() => openPopover("end", watch("endTime") ?? nowHHMM())}
-                className="min-h-11 rounded-lg border border-slate-200 bg-slate-100 px-3 py-1.5 font-mono text-sm font-semibold text-slate-700 hover:border-red-300 dark:border-[#3a3a3a] dark:bg-[#2a2a2a] dark:text-slate-200">
-                {watch("endTime")}
+                className="text-xs font-semibold px-3 py-1.5 rounded-full border-2 border-red-500 bg-red-500 text-white hover:bg-red-600 whitespace-nowrap font-mono transition-colors">
+                {t("intraop.timeline.endCase")} · {watch("endTime")}
               </button>
             ) : null}
             {!watch("endTime") && (
@@ -283,6 +281,7 @@ export function TimelineSection({
               </button>
             )}
           </div>
+          {timeErrors.endTime && <p className="text-xs font-semibold text-red-600 dark:text-red-400">{t("intraop.timeline.required")}</p>}
           {pendingEnd && (
             <EndCorrectionReasons
               t={t}

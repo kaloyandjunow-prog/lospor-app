@@ -9,6 +9,11 @@ import { useCallback, useEffect, useRef } from "react"
  * a 44 px target (tap one to pick it).
  */
 const ITEM_PX = 44
+
+/** A short buzz on a value change, where the device can (Android browsers); nothing elsewhere. */
+function tick() {
+  try { navigator.vibrate?.(8) } catch { /* not supported */ }
+}
 const REPEATS = 5
 
 export function Wheel({ values, value, onChange, format, label, testId }: {
@@ -21,6 +26,9 @@ export function Wheel({ values, value, onChange, format, label, testId }: {
 }) {
   const ref = useRef<HTMLDivElement | null>(null)
   const settle = useRef<ReturnType<typeof setTimeout> | null>(null)
+  // True while the finger or the wheel is still moving the column: the centred value is then taken live, and the column
+  // is not pulled back to the middle repeat until it has come to rest.
+  const moving = useRef(false)
   const count = values.length
   const index = Math.max(0, values.indexOf(value))
   const middle = Math.floor(REPEATS / 2) * count
@@ -34,26 +42,29 @@ export function Wheel({ values, value, onChange, format, label, testId }: {
   }, [])
 
   // Centre the chosen value in the middle repeat whenever it changes from outside.
-  useEffect(() => { scrollTo(middle + index, false) }, [index, middle, scrollTo])
+  useEffect(() => { if (!moving.current) scrollTo(middle + index, false) }, [index, middle, scrollTo])
 
   const onScroll = () => {
+    const el = ref.current
+    if (!el) return
+    moving.current = true
+    // The value under the centre is the chosen one as the column moves, not after it stops: nothing to tap to confirm.
+    const position = Math.round(el.scrollTop / ITEM_PX)
+    const next = values[((position % count) + count) % count]
+    if (next !== latest.current.value) { latest.current.value = next; onChange(next); tick() }
     if (settle.current) clearTimeout(settle.current)
     settle.current = setTimeout(() => {
-      const el = ref.current
-      if (!el) return
-      const position = Math.round(el.scrollTop / ITEM_PX)
-      const next = values[((position % count) + count) % count]
+      moving.current = false
       // Back to the middle repeat, so the wheel never runs out either way.
-      scrollTo(middle + values.indexOf(next), false)
-      if (next !== value) onChange(next)
-    }, 120)
+      scrollTo(middle + values.indexOf(latest.current.value), false)
+    }, 140)
   }
   useEffect(() => () => { if (settle.current) clearTimeout(settle.current) }, [])
 
   // The mouse wheel: one notch is one step, the same as the arrow keys. (A touch screen scrolls the column itself.)
-  const latest = useRef({ values, onChange })
+  const latest = useRef({ values, onChange, value })
   const position = useRef(index)
-  useEffect(() => { latest.current = { values, onChange }; position.current = index })
+  useEffect(() => { latest.current = { values, onChange, value }; position.current = index })
   useEffect(() => {
     const el = ref.current
     if (!el) return
@@ -69,6 +80,7 @@ export function Wheel({ values, value, onChange, format, label, testId }: {
       // Notches before the screen has redrawn go on from the last one.
       position.current = (position.current + step + list.length) % list.length
       change(list[position.current])
+      tick()
     }
     el.addEventListener("wheel", onWheel, { passive: false })
     return () => el.removeEventListener("wheel", onWheel)

@@ -11,7 +11,7 @@ const SOFIA = "Europe/Sofia"
 // 10.9.0: the end time is a chip that opens the floating card with the 24-hour wheel; this sets its minute, keeping its hour.
 function setEndMinute(minute: string) {
   const end = screen.getByTestId("intraop-end-time")
-  const hour = (end.textContent ?? "").slice(0, 2)
+  const hour = ((end.textContent ?? "").match(/\d{2}:\d{2}/)?.[0] ?? "").slice(0, 2)
   act(() => { fireEvent.click(end) })
   act(() => { fireEvent.change(screen.getByTestId("time-wheel-typed"), { target: { value: `${hour}${minute}` } }) })
   act(() => { fireEvent.click(screen.getByTestId("intraop-end-confirm")) })
@@ -182,7 +182,7 @@ describe("the date beside the start and end of surgery", () => {
       fireEvent.change(screen.getByTestId("time-wheel-typed"), { target: { value: "0945" } })
       fireEvent.click(screen.getByTestId("intraop-end-confirm"))
       expect(saves.at(-1)).toMatchObject({ endTime: "09:45" })
-      expect(screen.getByTestId("intraop-end-time").textContent).toBe("09:45")
+      expect(screen.getByTestId("intraop-end-time").textContent).toContain("09:45")
       expect(screen.queryByTestId("intraop-end-popover")).toBeNull()
     })
   })

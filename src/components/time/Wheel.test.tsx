@@ -33,3 +33,29 @@ describe("the wheel with a mouse", () => {
     expect(onChange).toHaveBeenCalledWith(3)
   })
 })
+
+describe("the wheel with a finger", () => {
+  const values = [10, 11, 12, 13, 14]
+  it("chooses the centred value while the column moves, with nothing to tap afterwards", () => {
+    const onChange = vi.fn()
+    render(<Wheel values={values} value={10} onChange={onChange} label="Hour" testId="wheel" />)
+    const wheel = screen.getByTestId("wheel")
+    // Three rows past the middle repeat's first value (44 px a row).
+    Object.defineProperty(wheel, "scrollTop", { value: (5 * 2 + 3) * 44, configurable: true, writable: true })
+    fireEvent.scroll(wheel)
+    expect(onChange).toHaveBeenLastCalledWith(13)
+    Object.defineProperty(wheel, "scrollTop", { value: (5 * 2 + 4) * 44, configurable: true, writable: true })
+    fireEvent.scroll(wheel)
+    expect(onChange).toHaveBeenLastCalledWith(14)
+    expect(onChange).toHaveBeenCalledTimes(2)
+  })
+  it("does not repeat a value it already gave while the column stays on it", () => {
+    const onChange = vi.fn()
+    render(<Wheel values={values} value={10} onChange={onChange} label="Hour" testId="wheel" />)
+    const wheel = screen.getByTestId("wheel")
+    Object.defineProperty(wheel, "scrollTop", { value: (5 * 2 + 2) * 44, configurable: true, writable: true })
+    fireEvent.scroll(wheel)
+    fireEvent.scroll(wheel)
+    expect(onChange).toHaveBeenCalledTimes(1)
+  })
+})
