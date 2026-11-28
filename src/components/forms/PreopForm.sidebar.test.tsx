@@ -145,9 +145,9 @@ describe("the sidebar preoperative layout", () => {
 
   it("puts the anamnesis rows in two columns on a wide screen only", () => {
     const sidebarForm = renderForm("sidebar").container
-    expect(sidebarForm.querySelector("#preop-sec-anamnesis [class*='lg:columns-2']")).not.toBeNull()
+    expect(sidebarForm.querySelector("#preop-sec-anamnesis [data-testid='stable-columns']")).not.toBeNull()
     const legacy = renderForm("scroll").container
-    expect(legacy.querySelector("[class*='lg:columns-2']")).toBeNull()
+    expect(legacy.querySelector("[data-testid='stable-columns']")).toBeNull()
   })
 })
 
