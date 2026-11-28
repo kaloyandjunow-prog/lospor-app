@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { useEffect } from "react"
 import { fireEvent, render, screen } from "@testing-library/react"
 import { useForm } from "react-hook-form"
 import { describe, expect, it, vi } from "vitest"
@@ -10,9 +11,9 @@ vi.mock("next-intl", () => ({ useTranslations: () => (key: string, values?: Reco
 import { PediatricFastingFields } from "./PediatricFastingFields"
 
 let values: () => Partial<PreopData>
-function Harness({ defaults }: { defaults?: Partial<PreopData> }) {
+function Harness({ defaults, onApi }: { defaults?: Partial<PreopData>; onApi: (read: () => Partial<PreopData>) => void }) {
   const { control, setValue, getValues } = useForm<PreopData>({ defaultValues: defaults as PreopData })
-  values = () => getValues()
+  useEffect(() => { onApi(() => getValues()) })
   return <PediatricFastingFields control={control} setValue={setValue} />
 }
 const category = PEDIATRIC_FASTING_CATEGORIES[0]!
@@ -20,7 +21,7 @@ const id = `npo-${category}`
 
 describe("the fasting hours (10.9.0)", () => {
   it("are chosen on a scrolling wheel in a floating card, not typed into a box", () => {
-    const { container } = render(<Harness />)
+    const { container } = render(<Harness onApi={read => { values = read }} />)
     expect(container.querySelector("input[type=number]")).toBeNull()
     expect(screen.queryByTestId(`${id}-card`)).toBeNull()
     fireEvent.click(screen.getByTestId(`${id}-hours`))
@@ -30,7 +31,7 @@ describe("the fasting hours (10.9.0)", () => {
   })
 
   it("take the value picked on the wheel, half hours included", () => {
-    render(<Harness />)
+    render(<Harness onApi={read => { values = read }} />)
     fireEvent.click(screen.getByTestId(`${id}-hours`))
     const options = Array.from(screen.getByTestId(`${id}-wheel`).querySelectorAll("[role=option]"))
     fireEvent.click(options.find(option => option.textContent === "6.5")!)
@@ -41,7 +42,7 @@ describe("the fasting hours (10.9.0)", () => {
   })
 
   it("can be cleared again, and start on the policy minimum", () => {
-    render(<Harness defaults={{ pediatricFasting: [{ category, hoursBefore: 4, policyId: "p", policyVersion: "1" }] } as never} />)
+    render(<Harness onApi={read => { values = read }} defaults={{ pediatricFasting: [{ category, hoursBefore: 4, policyId: "p", policyVersion: "1" }] } as never} />)
     expect(screen.getByTestId(`${id}-hours`).textContent).toBe("4")
     fireEvent.click(screen.getByTestId(`${id}-hours`))
     fireEvent.click(screen.getByTestId(`${id}-clear`))
