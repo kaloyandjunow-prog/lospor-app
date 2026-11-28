@@ -114,6 +114,20 @@ export function TagInput<T>({
     inputRef.current?.focus()
   }
 
+  // Several typed entries at once (10.9.0): each part before a comma is its own pill, as written. Used for pasted text and for
+  // virtual keyboards, where the comma arrives in the text and not as a key press.
+  function addManyFreeText(texts: string[]) {
+    const known = new Set((value ?? []).map(tag => tag.label))
+    const added: Tag[] = []
+    for (const text of texts) {
+      const trimmed = text.trim()
+      if (!trimmed || known.has(trimmed)) continue
+      known.add(trimmed)
+      added.push({ label: trimmed })
+    }
+    if (added.length > 0) onChange([...(value ?? []), ...added])
+  }
+
   function removeTag(label: string) {
     onChange((value ?? []).filter(t => t.label !== label))
   }
@@ -143,7 +157,12 @@ export function TagInput<T>({
   }
 
   function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const q = e.target.value
+    let q = e.target.value
+    if (freeText && q.includes(",")) {
+      const parts = q.split(",")
+      addManyFreeText(parts.slice(0, -1))
+      q = (parts[parts.length - 1] ?? "").replace(/^\s+/, "")
+    }
     setQuery(q)
     if (q.trim().length >= minSearchLength) {
       openDropdown()

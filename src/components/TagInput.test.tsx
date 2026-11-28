@@ -79,3 +79,35 @@ describe("typing a medication that is not in the list", () => {
     expect(onChange).not.toHaveBeenCalled()
   })
 })
+
+describe("several entries typed or pasted with commas (10.9.0)", () => {
+  afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals() })
+
+  function free(onChange: (tags: Tag[]) => void, value: Tag[] = []) {
+    vi.stubGlobal("fetch", vi.fn(async () => ({ json: async () => [] })))
+    return render(<TagInput<Drug> value={value} onChange={onChange} searchUrl="/api/search/drugs" renderSuggestion={item => ({ label: item.name })} allowFreeText />)
+  }
+
+  it("makes each part before a comma its own pill, as written, and keeps the last part to finish", () => {
+    const onChange = vi.fn()
+    free(onChange)
+    const input = screen.getByRole("textbox") as HTMLInputElement
+    fireEvent.change(input, { target: { value: "Хипертония, Диабет тип 2,  астма" } })
+    expect(onChange).toHaveBeenCalledWith([{ label: "Хипертония" }, { label: "Диабет тип 2" }])
+    expect(input.value).toBe("астма")
+  })
+
+  it("skips empty parts and what is already there", () => {
+    const onChange = vi.fn()
+    free(onChange, [{ label: "Астма" }])
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: ",, Астма, Ново, " } })
+    expect(onChange).toHaveBeenCalledWith([{ label: "Астма" }, { label: "Ново" }])
+  })
+
+  it("does nothing with a comma where free text is not allowed", () => {
+    const onChange = vi.fn()
+    render(<TagInput<Drug> value={[]} onChange={onChange} searchUrl="/api/search/icd10" renderSuggestion={item => ({ label: item.name })} allowFreeText={false} />)
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "I10, E11" } })
+    expect(onChange).not.toHaveBeenCalled()
+  })
+})
