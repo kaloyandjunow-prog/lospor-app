@@ -8,14 +8,19 @@ import { TimelineSection } from "./TimelineSection"
 
 const SOFIA = "Europe/Sofia"
 
-// 10.8.0: the end time is the shared time wheel; this sets its minute, keeping its hour.
+// 10.9.0: the end time is a chip that opens the floating card with the 24-hour wheel; this sets its minute, keeping its hour.
 function setEndMinute(minute: string) {
-  const pickers = screen.getAllByTestId("time-picker")
-  const end = pickers[pickers.length - 1]!
+  const end = screen.getByTestId("intraop-end-time")
   const hour = (end.textContent ?? "").slice(0, 2)
   act(() => { fireEvent.click(end) })
   act(() => { fireEvent.change(screen.getByTestId("time-wheel-typed"), { target: { value: `${hour}${minute}` } }) })
-  act(() => { fireEvent.click(screen.getByTestId("time-picker-ok")) })
+  act(() => { fireEvent.click(screen.getByTestId("intraop-end-confirm")) })
+}
+// The start is set from the card the Start case button opens: the wheel, typed, and Confirm.
+function startAt(digits: string) {
+  fireEvent.click(screen.getByText("intraop.timeline.startCase"))
+  fireEvent.change(screen.getByTestId("time-wheel-typed"), { target: { value: digits } })
+  fireEvent.click(screen.getByTestId("intraop-start-confirm"))
 }
 // 16 Oct 2026, 10:00 in Sofia.
 const NOW = new Date("2026-10-16T07:00:00Z")
@@ -61,10 +66,7 @@ describe("the date beside the start and end of surgery", () => {
   it("keeps the old rule when the date is left at today", () => {
     const saves: Record<string, unknown>[] = []
     render(<Harness defaults={{}} onSave={data => saves.push(data)} />)
-    fireEvent.click(screen.getByText("intraop.timeline.startCase"))
-    fireEvent.click(screen.getByText("intraop.timeline.startAt"))
-    fireEvent.change(document.querySelector("input[type=time]")!, { target: { value: "23:30" } })
-    fireEvent.click(screen.getByText("intraop.timeline.confirm"))
+    startAt("2330")
     // 23:30 on 15 Oct in Sofia.
     expect(saves.at(-1)!.startedAt).toBe("2026-10-15T20:30:00.000Z")
   })
@@ -72,6 +74,7 @@ describe("the date beside the start and end of surgery", () => {
   it("places the start time on a date stepped back", () => {
     const saves: Record<string, unknown>[] = []
     render(<Harness defaults={{}} onSave={data => saves.push(data)} />)
+    fireEvent.click(screen.getByText("intraop.timeline.startCase"))
     const stepper = screen.getByTestId("intraop-start-day")
     expect(stepper.textContent).toContain("Today")
     fireEvent.click(stepper.querySelectorAll("button")[0]!)
@@ -79,10 +82,8 @@ describe("the date beside the start and end of surgery", () => {
     expect(stepper.textContent).toContain("Wed 14.10")
     // The stepper stops at today.
     expect((stepper.querySelectorAll("button")[1] as HTMLButtonElement).disabled).toBe(false)
-    fireEvent.click(screen.getByText("intraop.timeline.startCase"))
-    fireEvent.click(screen.getByText("intraop.timeline.startAt"))
-    fireEvent.change(document.querySelector("input[type=time]")!, { target: { value: "08:30" } })
-    fireEvent.click(screen.getByText("intraop.timeline.confirm"))
+    fireEvent.change(screen.getByTestId("time-wheel-typed"), { target: { value: "0830" } })
+    fireEvent.click(screen.getByTestId("intraop-start-confirm"))
     expect(saves.at(-1)!.startedAt).toBe("2026-10-14T05:30:00.000Z")
     expect(saves.at(-1)!.monthYear).toBe("2026-10")
   })
@@ -142,5 +143,47 @@ describe("the date beside the start and end of surgery", () => {
     // Leaving the section while they are open brings the questions back.
     view.unmount()
     expect(open).toHaveBeenLastCalledWith(false)
+  })
+
+  describe("the start and end cards (10.9.0)", () => {
+    it("has no time picker beside the Start case button: the time is chosen in the card the button opens", () => {
+      render(<Harness defaults={{}} onSave={() => {}} />)
+      expect(screen.queryByTestId("time-picker")).toBeNull()
+      expect(screen.queryByTestId("intraop-start-popover")).toBeNull()
+      fireEvent.click(screen.getByText("intraop.timeline.startCase"))
+      expect(screen.getByTestId("intraop-start-popover")).toBeTruthy()
+      expect(document.querySelector("input[type=time]")).toBeNull()
+    })
+
+    it("floats over the form, taking no room: it is positioned out of the flow", () => {
+      render(<Harness defaults={{}} onSave={() => {}} />)
+      fireEvent.click(screen.getByText("intraop.timeline.startCase"))
+      expect(screen.getByTestId("intraop-start-popover").className).toContain("absolute")
+    })
+
+    it("closes on Escape and on a press outside, and again on the same button", () => {
+      render(<Harness defaults={{}} onSave={() => {}} />)
+      fireEvent.click(screen.getByText("intraop.timeline.startCase"))
+      fireEvent.keyDown(document, { key: "Escape" })
+      expect(screen.queryByTestId("intraop-start-popover")).toBeNull()
+      fireEvent.click(screen.getByText("intraop.timeline.startCase"))
+      fireEvent.pointerDown(document.body)
+      expect(screen.queryByTestId("intraop-start-popover")).toBeNull()
+      fireEvent.click(screen.getByText("intraop.timeline.startCase"))
+      fireEvent.click(screen.getByText("intraop.timeline.startCase"))
+      expect(screen.queryByTestId("intraop-start-popover")).toBeNull()
+    })
+
+    it("ends the case from its own card: now, or a time on the wheel", () => {
+      const saves: Record<string, unknown>[] = []
+      render(<Harness defaults={{ startTime: "09:00", startedAt: "2026-10-16T06:00:00.000Z" } as never} onSave={data => saves.push(data)} />)
+      fireEvent.click(screen.getByText("intraop.timeline.endCase"))
+      expect(screen.getByTestId("intraop-end-popover").className).toContain("absolute")
+      fireEvent.change(screen.getByTestId("time-wheel-typed"), { target: { value: "0945" } })
+      fireEvent.click(screen.getByTestId("intraop-end-confirm"))
+      expect(saves.at(-1)).toMatchObject({ endTime: "09:45" })
+      expect(screen.getByTestId("intraop-end-time").textContent).toBe("09:45")
+      expect(screen.queryByTestId("intraop-end-popover")).toBeNull()
+    })
   })
 })
