@@ -500,11 +500,10 @@ export function PreopForm({ defaultValues, onSubmit, onAutoSave, layoutMode = "s
       {/* ── History tab ──────────────────────────────────────────── */}
       <div data-readiness="medical_history current_medications anamnesis" className={layoutMode === "tabs" && activeTab !== "history" ? "hidden" : "space-y-6"}>
       {/* Medical history and medications side by side on a wide screen (10.0.0). */}
-      <div className={sidebar && sectionOn("MEDICAL_HISTORY") && sectionOn("CURRENT_MEDICATIONS") ? "grid gap-6 lg:grid-cols-2 lg:items-start" : "space-y-6"}>
+      <div className={sidebar && sectionOn("MEDICAL_HISTORY") && sectionOn("CURRENT_MEDICATIONS") ? "grid gap-6 lg:grid-cols-2 lg:items-stretch" : "space-y-6"}>
       {/* Medical History */}
       {sectionOn("MEDICAL_HISTORY") && (
       <SectionCard id="preop-sec-history" title={t("preop.historySection")}>
-        <p className="text-sm text-slate-500">{t("preop.historyDesc")}</p>
         <Controller name="comorbidities" control={control} render={({ field }) => (
           <>
             <TagInput

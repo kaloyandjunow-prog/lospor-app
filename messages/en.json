@@ -1193,7 +1193,7 @@
     "teamNotesPlaceholder": "Roles, theatre number, any reminders — do not include names",
     "procedureRequired": "At least one procedure is required.",
     "diagnosisRequired": "At least one diagnosis is required.",
-    "historySection": "Medical History",
+    "historySection": "Comorbidities",
     "historyDesc": "Search by condition name or ICD-10 code. Tagged conditions are grouped by body system below.",
     "historyPlaceholder": "e.g. hypertension, I10, diabetes, heart failure…",
     "noComorbidities": "No comorbidities recorded",
@@ -1296,7 +1296,7 @@
       "wasFullBagInfused": "Was the full bag infused?",
       "amountLabel": "Amount:"
     },
-    "historyCardTitle": "Clinical Anamnesis & History",
+    "historyCardTitle": "Anamnesis",
     "allergenSearchPlaceholder": "Search allergen (drug name or INN)…",
     "rcriTitle": "RCRI — Cardiac risk factors",
     "rcriHint": "High-risk surgery is set in the Case section above.",
