@@ -1,6 +1,6 @@
 "use client"
 
-import { PlannedChangeMarker, PlannedStopMarker } from "./PlannedStopMarker"
+import { DragEndGhost, PlannedChangeMarker, PlannedStopMarker } from "./PlannedStopMarker"
 import { SaveMark } from "./SaveMark"
 import { TOUCH_GRIP } from "./touch-drag"
 import { useTimetableMenu } from "./TimetableMenuHost"
@@ -259,7 +259,8 @@ export function FluidLane({
                 })()}
               </>
             )}
-            {showBarGrip(seg?.endCol ?? -1, isActualEnd, isDragPreview, colEnd) && !isRowExit && seg && (
+            {/* With a planned stop the handle is on the dashed line where it falls, not on the bar at now. */}
+            {showBarGrip(seg?.endCol ?? -1, isActualEnd, isDragPreview, colEnd) && !isRowExit && seg && seg.plannedStopCol == null && (
               <div
                 draggable
                 onDragStart={e => { e.stopPropagation(); e.dataTransfer.setData("ext-fluid", seg.id); dragActions.fluidExtendStart(seg.id) }}
@@ -270,7 +271,16 @@ export function FluidLane({
                 <span className="text-white text-xs font-bold select-none">|</span>
               </div>
             )}
-            {segments.some(s => s.plannedStopCol === ci) && <PlannedStopMarker />}
+            {extendingFluid && extFluidHover === ci && !isDragPreview && <DragEndGhost />}
+            {(() => {
+              const planned = segments.find(s => s.plannedStopCol === ci)
+              return planned ? (
+                <PlannedStopMarker grip={{
+                  onDragStart: e => { e.dataTransfer.setData("ext-fluid", planned.id); dragActions.fluidExtendStart(planned.id) },
+                  onDragEnd: () => dragActions.fluidExtendEnd(),
+                }} />
+              ) : null
+            })()}
             {segments.flatMap(s => (s.rateChanges ?? []).filter(rc => rc.planned && rc.col === ci))
               .map(rc => <PlannedChangeMarker key={rc.eventId ?? rc.col} value={`${rc.rate} ${rc.unit}`} />)}
           </div>

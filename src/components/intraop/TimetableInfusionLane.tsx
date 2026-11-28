@@ -2,7 +2,7 @@
 
 import { runsOnAt } from "@lospor/core/intraop-summary"
 import { TOUCH_GRIP } from "./touch-drag"
-import { PlannedChangeMarker, PlannedStopMarker } from "./PlannedStopMarker"
+import { DragEndGhost, PlannedChangeMarker, PlannedStopMarker } from "./PlannedStopMarker"
 import { useTciLanePredictions } from "./TciLaneOverlay"
 import { SaveMark } from "./SaveMark"
 import { segmentEventIds } from "@lospor/core/intraop-save-state"
@@ -233,7 +233,16 @@ export function InfusionLane({
               const total = totalOf(s)
               return total ? <LaneTotal key={s.id} text={total} color={color} testId="infusion-total" /> : null
             })}
-            {segments.some(s => s.plannedStopCol === ci) && <PlannedStopMarker />}
+            {extendingInf && extInfHover === ci && !rightPreviewSeg && <DragEndGhost />}
+            {(() => {
+              const planned = segments.find(s => s.plannedStopCol === ci)
+              return planned ? (
+                <PlannedStopMarker grip={{
+                  onDragStart: () => dragActions.infusionExtendStart(planned.id, "right"),
+                  onDragEnd: () => dragActions.infusionExtendEnd("right"),
+                }} />
+              ) : null
+            })()}
             {/* After now, a running infusion runs on (Core runsOnAt, the PWA's rule): dashed, and a
                 click opens its menu dated to this cell -- a planned change of this infusion,
                 never a second one of the same drug (9.13.1). */}
@@ -295,7 +304,7 @@ export function InfusionLane({
                     <span className="text-white text-xs font-bold select-none">|</span>
                   </div>
                 )}
-                {isActualEnd && !isRowExit && (
+                {isActualEnd && !isRowExit && seg.plannedStopCol == null && (
                   <div
                     draggable
                     onDragStart={e => { e.stopPropagation(); dragActions.infusionExtendStart(seg.id, "right") }}
