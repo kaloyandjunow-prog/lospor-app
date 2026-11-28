@@ -3,7 +3,7 @@
 import { useState, useEffect, useMemo, useCallback } from "react"
 import { preopFocusTab, preopSectionForErrors, scrollToReadiness, useScrollToReadiness } from "@/lib/readiness-focus"
 import { usePreopAutosave } from "@/lib/use-preop-autosave"
-import { missingPreopFields } from "@/lib/preop-validation"
+import { missingPreopFields, stillMissingPreopFields } from "@/lib/preop-validation"
 import { useForm, Controller, type Resolver } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useTranslations, useLocale } from "next-intl"
@@ -341,6 +341,16 @@ export function PreopForm({ defaultValues, onSubmit, onAutoSave, layoutMode = "s
     { value: "risk",    label: t("preop.tabs.risk")    },
     { value: "plan",    label: t("preop.tabs.plan")    },
   ]
+
+  // A field marked red goes back to normal as soon as it is filled (10.9.0), not only when the whole form is submitted again.
+  useEffect(() => {
+    if (fieldErrors.size === 0) return
+    const subscription = watch(values => {
+      const still = stillMissingPreopFields(fieldErrors, values as PreopData, vitalsUTO, airwayUTO, vitalsRequired)
+      setFieldErrors(previous => still.size === previous.size ? previous : still)
+    })
+    return () => subscription.unsubscribe()
+  }, [fieldErrors, watch, vitalsUTO, airwayUTO, vitalsRequired])
 
   function hasTabError(tab: string): boolean {
     if (fieldErrors.size === 0) return false

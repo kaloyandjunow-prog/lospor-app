@@ -25,6 +25,20 @@ const FORM_FIELD: Readonly<Record<string, string>> = {
  * `vitals` is the hospital's rule for this population (10.6.0): a reading it
  * has made optional is never reported missing. Absent, all three are required.
  */
+/**
+ * Of the fields marked red, the ones still missing (10.9.0): a field filled after a failed submit goes back to normal at once,
+ * not only when the whole form is submitted again.
+ */
+export function stillMissingPreopFields(
+  previous: ReadonlySet<string>,
+  data: PreopData,
+  vitalsUTO: Set<string>,
+  airwayUTO: boolean,
+  vitals?: PreopVitalsRequirement,
+): Set<string> {
+  return new Set(missingPreopFields(data, vitalsUTO, airwayUTO, vitals).filter(key => previous.has(key)))
+}
+
 export function missingPreopFields(
   data: PreopData,
   vitalsUTO: Set<string>,
