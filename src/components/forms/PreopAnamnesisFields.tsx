@@ -98,6 +98,21 @@ export function PreopAnamnesisFields({
         <Label htmlFor="unexplainedAnaesthesiaComplications" className="font-normal cursor-pointer">{t("preop.unexplainedAnaesthesiaComplications")}</Label>
       </div>
       )}
+      {/* A difficult airway before is history, not an examination finding (10.9.0): asked here, with its notes. */}
+      {shownField("difficultAirwayHistory") && (<>
+      <div className="flex items-center gap-2">
+        <Controller name="difficultAirwayHistory" control={control} render={({ field }) => (
+          <ClinicalYesNo id="difficultAirwayHistory" value={field.value ?? null} tone="danger" onChange={field.onChange} />
+        )} />
+        <Label htmlFor="difficultAirwayHistory" className="font-normal cursor-pointer">{t("preop.difficultAirway")}</Label>
+      </div>
+      {watch("difficultAirwayHistory") === true && (
+        <>
+          <Textarea maxLength={500} placeholder={t("preop.difficultAirwayDetails")} {...register("difficultAirwayNotes")} />
+          <RejectionNote msg={rejectionOf("difficultAirwayNotes")} />
+        </>
+      )}
+      </>)}
       <Separator />
       {/* Malignant hyperthermia susceptibility (10.0.0): the patient's own MH,
           the one family-history question with what it names, and the symptoms. */}

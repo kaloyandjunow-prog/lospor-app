@@ -759,13 +759,6 @@ export function PreopForm({ defaultValues, onSubmit, onAutoSave, layoutMode = "s
           </div>
         </div>
         )}
-        {!airwayUTO && difficultAirwayHistory && (
-          <div className="space-y-1">
-            <Label>{t("common.details")}</Label>
-            <Textarea maxLength={500} placeholder={t("preop.difficultAirwayDetails")} {...register("difficultAirwayNotes")} />
-            <RejectionNote msg={rejectionOf("difficultAirwayNotes")} />
-          </div>
-        )}
         {fieldErrors.has("airway") && !airwayUTO && (
           <p className="text-red-500 text-xs pt-1">{t("preop.mallampatiRequired")}</p>
         )}

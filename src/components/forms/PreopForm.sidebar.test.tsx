@@ -152,6 +152,15 @@ describe("the sidebar preoperative layout", () => {
     expect(button.querySelector("svg")?.getAttribute("class")).toContain("shrink-0")
   })
 
+  it("asks the history of a difficult airway in the Anamnesis section, not among the airway examination findings (10.9.0)", () => {
+    renderForm("sidebar")
+    const history = document.getElementById("preop-sec-anamnesis")!
+    const airway = document.getElementById("preop-sec-airway")!
+    const named = (root: HTMLElement) => Array.from(root.querySelectorAll("button")).filter(button => (button.getAttribute("aria-label") ?? "").startsWith("difficultAirwayHistory"))
+    expect(named(history).length).toBeGreaterThan(0)
+    expect(named(airway)).toHaveLength(0)
+  })
+
   it("puts the anamnesis rows in two columns on a wide screen only", () => {
     const sidebarForm = renderForm("sidebar").container
     expect(sidebarForm.querySelector("#preop-sec-anamnesis [data-testid='stable-columns']")).not.toBeNull()
