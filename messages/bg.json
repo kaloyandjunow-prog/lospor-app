@@ -288,6 +288,8 @@
     "npoTitle": "Предписание за гладуване",
     "npoHint": "Колко часа преди операцията се спира всеки прием. Часовете се изчисляват от началото на операцията.",
     "npoUsePolicy": "Попълни часовете по APAGBI 2023",
+    "npoSet": "Задай",
+    "npoClear": "Изчисти",
     "npoHoursBefore": "h преди операцията",
     "npoBelowMinimum": "По-кратко от минимума по APAGBI от {hours} h",
     "npoStopBy": "{category}: до {time} ({hours} h преди)",
