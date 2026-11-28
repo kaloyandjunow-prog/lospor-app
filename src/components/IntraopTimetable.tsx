@@ -29,6 +29,7 @@ import { baseInfusionName } from "@/components/intraop/infusion-naming"
 import { InfusionMenuPopover } from "@/components/intraop/InfusionMenuPopover"
 import { tciPumpTotal } from "@/components/intraop/TciLaneOverlay"
 import { columnForWallClock } from "@lospor/core/timetable"
+import { clockTimeFromHhmm, instantWithinCase } from "@lospor/core/time-entry"
 import { AgentLane, GasSettingsLane } from "@/components/intraop/TimetableGasLanes"
 import { ClinicalEventsLane, DrugLane } from "@/components/intraop/TimetablePointLanes"
 import { FluidLane } from "@/components/intraop/TimetableFluidLane"
@@ -1345,6 +1346,12 @@ export function IntraopTimetable({
   const suggestionSheets: SuggestionSheets = {
     nowIso: () => serverNow().toISOString(),
     timeOf: iso => (attention?.timeZone ? localTimeOf(new Date(iso), attention.timeZone) : null) ?? new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+    instantOf: hhmm => {
+      const clock = clockTimeFromHhmm(hhmm)
+      const zone = attention?.timeZone
+      if (!clock || !zone) return null
+      return instantWithinCase(clock, { timeZone: zone, startedAt: startedAt ? new Date(startedAt) : null, endedAt: endedAt ? new Date(endedAt) : null, now: serverNow() })?.toISOString() ?? null
+    },
     openDrug: ({ name, mode, rect, host, amount, unit, route, suggestion }) => {
       // The same row again folds its controls away; another row replaces them.
       if (host && fp?.suggestion === suggestion && suggestionHost?.el === host) { setFp(null); setSuggestionHost(null); return }
