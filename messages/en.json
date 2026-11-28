@@ -1459,7 +1459,8 @@
       "missing_fluids": "Fluid balance",
       "missing_complication_documentation": "Complications",
       "entries_after_case_end": "Planned timeline entries remain after the end time. Mark each as happened or not.",
-      "unconfirmed_stops": "A stop entered ahead of its time is not confirmed. Mark it as stopped or still running before continuing."
+      "unconfirmed_stops": "A stop entered ahead of its time is not confirmed. Mark it as stopped or still running before continuing.",
+      "running_at_case_end": "Something was still running at the end of the case. Stop it, or mark it as continuing after the case, with End case on the chart."
     },
     "saved": "✓ Saved",
     "saveChanges": "Save Changes",
