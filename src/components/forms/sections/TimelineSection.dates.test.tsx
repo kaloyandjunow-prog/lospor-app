@@ -146,6 +146,32 @@ describe("the date beside the start and end of surgery", () => {
   })
 
   describe("the start and end cards (10.9.0)", () => {
+    // 16 Oct 2026, 10:00 in Sofia: a typed 18:00 is yesterday evening, sixteen hours back.
+    it("asks whether the case has ended when it is started 12 hours back or more, in the end card, and shows the length", () => {
+      render(<Harness defaults={{}} onSave={() => {}} />)
+      startAt("1800")
+      expect(screen.getByTestId("intraop-end-popover")).toBeTruthy()
+      expect(screen.getByTestId("intraop-end-asked")).toBeTruthy()
+      // The wheel opens on the start time, so the length is nothing yet; typing an end gives it.
+      act(() => { fireEvent.change(screen.getByTestId("time-wheel-typed"), { target: { value: "2045" } }) })
+      expect(screen.getByTestId("intraop-end-duration").textContent).toContain("2 h 45 min")
+    })
+
+    it("leaves the case running when the question is closed, and does not ask for a start made now or a few hours back", () => {
+      const saves: Record<string, unknown>[] = []
+      render(<Harness defaults={{}} onSave={data => saves.push(data)} />)
+      startAt("1800")
+      fireEvent.keyDown(document, { key: "Escape" })
+      expect(screen.queryByTestId("intraop-end-popover")).toBeNull()
+      expect(saves.at(-1)).not.toHaveProperty("endTime", expect.stringMatching(/./))
+    })
+
+    it("does not ask for a start a few hours back", () => {
+      render(<Harness defaults={{}} onSave={() => {}} />)
+      startAt("0600")
+      expect(screen.queryByTestId("intraop-end-popover")).toBeNull()
+    })
+
     it("has no time picker beside the Start case button: the time is chosen in the card the button opens", () => {
       render(<Harness defaults={{}} onSave={() => {}} />)
       expect(screen.queryByTestId("time-picker")).toBeNull()

@@ -1785,6 +1785,8 @@
       "locked": "locked",
       "startCase": "Start Case",
       "startNow": "Start now",
+      "pastCaseAsk": "This case started 12 hours or more ago. Has it ended? Set the end, or close this to leave it running.",
+      "duration": "Duration",
       "startAt": "Start at…",
       "confirm": "Confirm",
       "writeAbove": "Write manually in the field above",

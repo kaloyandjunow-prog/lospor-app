@@ -30,6 +30,7 @@ import { InfusionMenuPopover } from "@/components/intraop/InfusionMenuPopover"
 import { tciPumpTotal } from "@/components/intraop/TciLaneOverlay"
 import { columnForWallClock } from "@lospor/core/timetable"
 import { clockTimeFromHhmm, instantWithinCase } from "@lospor/core/time-entry"
+import { intraopClockSpanEnd } from "@lospor/core/intraop-commands"
 import { AgentLane, GasSettingsLane } from "@/components/intraop/TimetableGasLanes"
 import { ClinicalEventsLane, DrugLane } from "@/components/intraop/TimetablePointLanes"
 import { FluidLane } from "@/components/intraop/TimetableFluidLane"
@@ -787,6 +788,7 @@ export function IntraopTimetable({
         colCount: colCountRef.current,
         layout: layoutRef.current,
         rowCols: ROW_COLS,
+        growUntilMs: trustedStartMs == null ? undefined : intraopClockSpanEnd(trustedStartMs, now),
       })
       if (geometry.offsetPx === null) { setNowOffsetPx(null); prevColRef.current = null; return }
       {
@@ -804,7 +806,7 @@ export function IntraopTimetable({
     tick()
     const id = setInterval(tick, 10_000)
     return () => clearInterval(id)
-  }, [gridStartMs, caseStarted])
+  }, [gridStartMs, caseStarted, trustedStartMs])
 
   const nowCol    = nowOffsetPx !== null ? Math.min(Math.floor(nowOffsetPx / COL_W), colCount - 1) : null
   // The Monitoring tab's reading chip: the current column of that monitor's row, scrolled to and ready to type in.

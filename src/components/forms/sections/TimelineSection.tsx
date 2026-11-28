@@ -6,6 +6,7 @@ import { SectionCard } from "@/components/forms/shared/SectionCard"
 import { TimeWheel } from "@/components/time/TimeWheel"
 import { TIMETABLE_MENU_COPY } from "@/components/intraop/timetable-menu-copy"
 import { clockTimeFromHhmm, formatClockTime, type ClockTime } from "@lospor/core/time-entry"
+import { formatCaseDuration, startAsksForEnd } from "@lospor/core/intraop-commands"
 import { CasePopover } from "./CasePopover"
 import { DayStepper } from "@/components/forms/shared/DayStepper"
 import { EndCorrectionReasons } from "./EndCorrectionReasons"
@@ -59,7 +60,9 @@ export function TimelineSection({
   // in a prompt under it: one place to choose a time, and it takes no room in the page.
   const [popover, setPopover] = useState<"start" | "end" | null>(null)
   const [wheel, setWheel] = useState<ClockTime>({ hour: 0, minute: 0 })
-  const closePopover = useCallback(() => setPopover(null), [])
+  // The end card opened by itself because the start was 12 hours back or more: it asks whether the case has ended.
+  const [askedForEnd, setAskedForEnd] = useState(false)
+  const closePopover = useCallback(() => { setPopover(null); setAskedForEnd(false) }, [])
   const wheelCopy = TIMETABLE_MENU_COPY[locale === "bg" ? "bg" : "en"].wheel
   const openPopover = (which: "start" | "end", initial: string) => {
     if (popover === which) { setPopover(null); return }
@@ -103,6 +106,13 @@ export function TimelineSection({
   const savedEnd = watchedEnd ? new Date(watchedEnd) : null
   const savedEndKey = savedEnd && zoneNow ? localDateKey(savedEnd, zoneNow) : null
   const chosenStartKey = startDayKey ?? todayKey
+  // The length the wheel's end time would give: shown in the end card, where the end is chosen.
+  const endDurationLabel = (() => {
+    if (!savedStart || !zoneNow || Number.isNaN(savedStart.getTime())) return null
+    const hhmm = formatClockTime(wheel)
+    const end = endInstantForWallClock(savedStart, hhmm, zoneNow, defaultEndDayOffset(savedStart, hhmm, zoneNow))
+    return end ? formatCaseDuration(end.getTime() - savedStart.getTime()) : null
+  })()
 
   function applyStartInstant(instant: Date) {
     const zone = caseZone()
@@ -116,6 +126,13 @@ export function TimelineSection({
     if (monthYear) setValue("monthYear", monthYear)
     setTimeErrors(e => ({ ...e, startTime: false }))
     saveFormNow({ ...timing, ...(monthYear ? { monthYear } : {}) })
+    // A case started 12 hours back or more is being charted afterwards: ask for its end at once, in the end card. This is a
+    // question and not an assumption: closing the card leaves the case running.
+    if (startAsksForEnd(instant, new Date()) && !getValues("endTime")) {
+      setWheel(clockTimeFromHhmm(timing.startTime) ?? { hour: 0, minute: 0 })
+      setAskedForEnd(true)
+      setPopover("end")
+    }
   }
 
   function applyStartWallClock(hhmm: string) {
@@ -219,7 +236,7 @@ export function TimelineSection({
             <Controller name="startTime" control={control} render={({ field }) => (
               field.value
                 // Once start time is set the field is locked — show as read-only badge
-                ? <span data-testid="intraop-start-locked" className="text-xs font-semibold px-3 py-1.5 rounded-full border-2 border-blue-500 bg-blue-500 text-white whitespace-nowrap font-mono">{t("intraop.timeline.startCase")} · {savedStartKey ? `${formatDay(savedStartKey)} · ` : ""}{field.value} <span className="text-[10px] font-normal opacity-70 ml-1">{t("intraop.timeline.locked")}</span></span>
+                ? <span data-testid="intraop-start-locked" className="text-xs font-semibold px-3 py-1.5 rounded-full border-2 border-blue-500 bg-blue-500 text-white whitespace-nowrap font-mono">{t("intraop.timeline.startCase")} · {savedStartKey ? `${formatDay(savedStartKey)} · ` : ""}{field.value} <span className="text-xs font-normal opacity-70 ml-1">{t("intraop.timeline.locked")}</span></span>
                 : <></>
             )} />
             {!watch("startTime") && !watch("endTime") && (
@@ -244,7 +261,7 @@ export function TimelineSection({
               </div>
               <TimeWheel value={wheel} onChange={setWheel} labels={wheelCopy} />
               <button type="button" data-testid="intraop-start-confirm"
-                onClick={() => { applyStartWallClock(formatClockTime(wheel)); closePopover() }}
+                onClick={() => { closePopover(); applyStartWallClock(formatClockTime(wheel)) }}
                 className="w-full min-h-11 text-sm font-semibold px-4 py-2 rounded-lg bg-indigo-500 hover:bg-indigo-600 text-white transition-colors">
                 {t("intraop.timeline.confirm")}
               </button>
@@ -319,7 +336,9 @@ export function TimelineSection({
                   </button>
                 )} />
               ) : null}
+              {askedForEnd ? <p data-testid="intraop-end-asked" className="text-xs font-semibold text-amber-700 dark:text-amber-400">{t("intraop.timeline.pastCaseAsk")}</p> : null}
               <TimeWheel value={wheel} onChange={setWheel} labels={wheelCopy} />
+              {endDurationLabel ? <p data-testid="intraop-end-duration" className="text-center text-xs font-semibold text-slate-500 dark:text-slate-400">{t("intraop.timeline.duration")}: {endDurationLabel}</p> : null}
               <button type="button" data-testid="intraop-end-confirm"
                 onClick={() => { requestEndWallClock(formatClockTime(wheel)); closePopover() }}
                 className="w-full min-h-11 text-sm font-semibold px-4 py-2 rounded-lg bg-indigo-500 hover:bg-indigo-600 text-white transition-colors">
