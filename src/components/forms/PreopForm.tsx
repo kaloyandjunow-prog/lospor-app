@@ -927,7 +927,7 @@ export function PreopForm({ defaultValues, onSubmit, onAutoSave, layoutMode = "s
           disabled={pediatricRecordReadOnly}
           className="gap-2 bg-blue-600 hover:bg-blue-700"
         >
-          {t("preop.continueIntraop")} <ChevronRight className="h-4 w-4" />
+          <span className="leading-tight">{t("preop.continueIntraop")}</span> <ChevronRight className="h-4 w-4 shrink-0" />
         </Button>
       </div>
     </form>

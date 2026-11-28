@@ -1263,7 +1263,7 @@
     "plannedAnaesthesia": "Планирана анестезия",
     "plannedAnaesthesiaHint": "По избор. Отпечатва се в обобщението; съгласието по техники (вариант C) започва с отбелязани раздели според този план.",
     "plannedPostopVentilation": "Изкуствена белодробна вентилация след операцията",
-    "continueIntraop": "Продължи към интраоперативен",
+    "continueIntraop": "Интраоперативна бланка",
     "timetable": {
       "caseFinished": "Случаят е завършен",
       "selectMonitoringToPopulate": "Изберете мониторинг, за да се попълнят жизнените показатели",
@@ -1758,7 +1758,7 @@
     "complicationsSection": "Интраоперативни усложнения",
     "complicationsSummaryTitle": "Дневник на събитията",
     "complicationsPlaceholder": "Без лични данни — опишете усложненията…",
-    "continuePostop": "Продължи към следоперативен",
+    "continuePostop": "Следоперативна бланка",
     "techniquePicker": {
       "root": "Техника",
       "describe": "Опишете техниката…",

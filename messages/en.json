@@ -1263,7 +1263,7 @@
     "plannedAnaesthesia": "Planned anaesthesia",
     "plannedAnaesthesiaHint": "Optional. Prints on the summary; the consent per technique (layout C) starts with the sections this plan needs ticked.",
     "plannedPostopVentilation": "Ventilation after the operation",
-    "continueIntraop": "Continue to Intraoperative",
+    "continueIntraop": "Intraoperative sheet",
     "timetable": {
       "caseFinished": "Case finished",
       "selectMonitoringToPopulate": "Select monitoring to populate vitals",
@@ -1758,7 +1758,7 @@
     "complicationsSection": "Complications & Event Log",
     "complicationsSummaryTitle": "Event log",
     "complicationsPlaceholder": "No patient-identifying information — additional notes…",
-    "continuePostop": "Continue to Postoperative",
+    "continuePostop": "Postoperative sheet",
     "techniquePicker": {
       "root": "Technique",
       "describe": "Describe technique…",

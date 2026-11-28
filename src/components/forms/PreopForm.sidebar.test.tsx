@@ -143,6 +143,15 @@ describe("the sidebar preoperative layout", () => {
     expect(document.getElementById("preop-sec-airway")).not.toBeNull()
   })
 
+  it("names the button to the next sheet and lets a long name wrap instead of clipping", () => {
+    renderForm("sidebar")
+    const button = screen.getByTestId("preop-sidebar-continue")
+    expect(button.textContent).toContain("Intraoperative sheet")
+    expect(button.className).toContain("whitespace-normal")
+    expect(button.className).toContain("h-auto")
+    expect(button.querySelector("svg")?.getAttribute("class")).toContain("shrink-0")
+  })
+
   it("puts the anamnesis rows in two columns on a wide screen only", () => {
     const sidebarForm = renderForm("sidebar").container
     expect(sidebarForm.querySelector("#preop-sec-anamnesis [data-testid='stable-columns']")).not.toBeNull()
