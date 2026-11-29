@@ -157,6 +157,14 @@ describe("the date beside the start and end of surgery", () => {
       expect(screen.getByTestId("intraop-end-duration").textContent).toContain("2 h 45 min")
     })
 
+    it("does not set an end at the start itself: the card opened on the start time must be moved first", () => {
+      render(<Harness defaults={{}} onSave={() => {}} />)
+      startAt("1800")
+      expect((screen.getByTestId("intraop-end-confirm") as HTMLButtonElement).disabled).toBe(true)
+      act(() => { fireEvent.change(screen.getByTestId("time-wheel-typed"), { target: { value: "2045" } }) })
+      expect((screen.getByTestId("intraop-end-confirm") as HTMLButtonElement).disabled).toBe(false)
+    })
+
     it("leaves the case running when the question is closed, and does not ask for a start made now or a few hours back", () => {
       const saves: Record<string, unknown>[] = []
       render(<Harness defaults={{}} onSave={data => saves.push(data)} />)

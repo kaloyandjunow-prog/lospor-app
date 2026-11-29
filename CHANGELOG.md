@@ -42,6 +42,7 @@ the screens one by one.
 
 ### Fixed
 
+- The end card opened by a start 12 hours back cannot set an end at the start itself (a 0-minute case): it must be moved first.
 - **Review fixes:** a click after a running agent opens its menu even when an earlier agent on the lane was stopped; a field
   marked red for an invalid value stays red until the next submit (only a missing one clears as it is filled); the two
   anamnesis columns open grouped questions one by one; a typed time on a context or complication card of an older case with no

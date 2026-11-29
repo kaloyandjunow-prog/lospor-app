@@ -110,15 +110,17 @@ export function TimelineSection({
   const savedEndKey = savedEnd && zoneNow ? localDateKey(savedEnd, zoneNow) : null
   const chosenStartKey = startDayKey ?? todayKey
   // The length the wheel's end time would give: shown in the end card, where the end is chosen.
-  const endDurationLabel = (() => {
+  const endPreview = (() => {
     if (!savedStart || !zoneNow || Number.isNaN(savedStart.getTime())) return null
     const hhmm = formatClockTime(wheel)
     // The same day the end would be saved on: a saved end keeps its day (an end two days after the start stays there), a first
     // end follows the start (the next day when its clock time is earlier).
     const offset = savedStartKey && savedEndKey ? daysBetweenDateKeys(savedStartKey, savedEndKey) ?? 0 : defaultEndDayOffset(savedStart, hhmm, zoneNow)
-    const end = endInstantForWallClock(savedStart, hhmm, zoneNow, offset)
-    return end ? formatCaseDuration(end.getTime() - savedStart.getTime()) : null
+    return endInstantForWallClock(savedStart, hhmm, zoneNow, offset)
   })()
+  const endDurationLabel = endPreview && savedStart ? formatCaseDuration(endPreview.getTime() - savedStart.getTime()) : null
+  // An end at the start itself is no end (10.9.0): the card opened on the start's own time must be moved before it can be set.
+  const endAtStart = !!endPreview && !!savedStart && endPreview.getTime() <= savedStart.getTime()
 
   function applyStartInstant(instant: Date) {
     const zone = caseZone()
@@ -345,9 +347,9 @@ export function TimelineSection({
               {askedForEnd ? <p data-testid="intraop-end-asked" className="text-xs font-semibold text-amber-700 dark:text-amber-400">{t("intraop.timeline.pastCaseAsk")}</p> : null}
               <TimeWheel value={wheel} onChange={setWheel} labels={wheelCopy} />
               {endDurationLabel ? <p data-testid="intraop-end-duration" className="text-center text-xs font-semibold text-slate-500 dark:text-slate-400">{t("intraop.timeline.duration")}: {endDurationLabel}</p> : null}
-              <button type="button" data-testid="intraop-end-confirm"
+              <button type="button" data-testid="intraop-end-confirm" disabled={endAtStart}
                 onClick={() => { requestEndWallClock(formatClockTime(wheel)); closePopover() }}
-                className="w-full min-h-11 text-sm font-semibold px-4 py-2 rounded-lg bg-indigo-500 hover:bg-indigo-600 text-white transition-colors">
+                className="w-full min-h-11 text-sm font-semibold px-4 py-2 rounded-lg bg-indigo-500 hover:bg-indigo-600 text-white transition-colors disabled:cursor-not-allowed disabled:opacity-40">
                 {t("intraop.timeline.confirm")}
               </button>
             </CasePopover>
