@@ -1,5 +1,50 @@
 # Changelog - LOSPOR Web App
 
+## [10.9.0] - 2026-11-29
+
+Released with Core and API 10.9.0. Times inside a case, a case charted afterwards, and a round of small things found in a review of
+the screens one by one.
+
+### Added
+
+- **Start and end of the case are two chips, with no labels and no time picker beside them.** A chip opens one floating card with the
+  24-hour wheel (it takes no room in the page and does not clip at the section's edge); the end card also shows the case's duration.
+  The card closes with Escape, a press outside, and now a × for a touch screen.
+- **A case started 12 hours back or more asks whether it has ended**, in the end card: a question, not an assumption; closing it leaves
+  the case running. The chart's clock stops stretching it 48 hours past the start, so a case charted from days back does not draw
+  hundreds of empty cells. An end planned after now is allowed.
+- **The wheel chooses while it scrolls** (no tap on the number), with a small buzz where a browser allows it. The mouse wheel speeds up
+  on a quick run of notches, up to eight steps at a time.
+- **A time typed on a suggestion card, a context link, an event edit and in the airway and vascular panels** is the first such time at
+  or after the case start (nothing in the future, nothing before the start), so a case that crosses midnight keeps its order.
+- **A field being typed in goes to the middle above the on-screen keyboard** (touch screens): the nearest scrolling container moves
+  first, including sheets and dialogs, with room added below a field near the end and taken away again when it is left.
+- **Diagnoses and comorbidities can be typed as written** where the hospital allows it, and typed or pasted text with commas becomes
+  several pills.
+- **Something still running at the end of the case** is worded in the intraop dialog, the case summary and the finalisation message;
+  unconfirmed stops are named.
+- **Fasting hours** on a scrolling wheel in a floating card; **FLACC answers** coloured green, yellow and red.
+- **Whole-card switches** for the AI consent, the ward orders and the COLDS "applicable" choice; the hint shows on hover or a first touch.
+
+### Changed
+
+- The history of a difficult airway and of difficult venous access is asked in the Anamnesis section. The history cards are named
+  Comorbidities and Anamnesis, share a height, and keep their columns when an answer changes an item's height.
+- The preoperative summary page has the case panel when the sidebar layout is on; the sheet buttons read Intraoperative sheet and
+  Postoperative sheet and wrap instead of clipping.
+- A field marked red goes back to normal as soon as it is filled. One thin scrollbar everywhere, in both themes. The settings dialog
+  keeps one size across its tabs; the screen choice has no tick. The login has no username subtitles, the password reset shows a live
+  checklist, and the event log has its heading.
+- A planned stop's handle sits on the dashed line and the end of the drag shows at once; empty cells after a running agent open its
+  menu; the event list scrolls.
+- The autofill prompts (case still running, fill missed vitals) go away when the intraop screen is left.
+
+### Tests
+
+- Start/end card (chips, wheel, close ×, past-start question and duration, planned end), the wheel (live choice, accelerating notches),
+  the keyboard centring, the COLDS switch, the screen choice, the section card's overflow, midnight times on suggestion cards, the
+  timetable clock bound, the names of the two history cards.
+
 ## [10.8.0] - 2026-11-23
 
 Released with Core and API 10.8.0. The intraop chart is rebuilt around one menu and one cursor, and the whole app is
