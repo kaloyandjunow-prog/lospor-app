@@ -75,7 +75,7 @@ the screens one by one.
 
 - Start/end card (chips, wheel, close ×, past-start question and duration, planned end), the wheel (live choice, accelerating notches),
   the keyboard centring, the COLDS switch, the screen choice, the section card's overflow, midnight times on suggestion cards, the
-  timetable clock bound, the names of the two history cards.
+  timetable clock bound, the names of the two history cards; the keyboard typed on the wheels (`TimeWheel.keyboard.test.tsx`); an agent added from an empty cell of the lane; the doctor and nurses on the dashboard row. Browser test `intraop-wheel-and-lane.authed.spec.ts` (picker from the lane, 2243 on the wheels, a case that has ended is still charted, an entry before the start is refused): written, not yet run, because it needs the e2e database.
 
 ## [10.8.0] - 2026-11-23
 
