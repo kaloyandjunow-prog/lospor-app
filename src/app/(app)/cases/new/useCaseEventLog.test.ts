@@ -61,6 +61,18 @@ describe("the web chart's event journal", () => {
     vi.unstubAllGlobals()
   })
 
+  it("an entry before the case start is refused in a dialog that waits, and leaves the chart (10.9.0)", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => ({ intraop: { keyEvents: { log: [ev("server")] } } }) })))
+    const { result } = renderHook(() => useCaseEventLog({ current: "case-1" }, key => key))
+    act(() => { calls.refusal?.({ caseId: "case-1", eventId: "mine", code: "BEFORE_CASE_START" }) })
+    expect(result.current.refusal).toBe("intraop.timelineRules.refused.BEFORE_CASE_START")
+    expect(toastError).not.toHaveBeenCalled()
+    await waitFor(() => expect(result.current.eventLog.map(event => event.id)).toEqual(["server"]))
+    act(() => { result.current.dismissRefusal() })
+    expect(result.current.refusal).toBeNull()
+    vi.unstubAllGlobals()
+  })
+
   it("an unknown refusal code gets the general message; another case's refusal is ignored", () => {
     renderHook(() => useCaseEventLog({ current: "case-1" }, key => key))
     vi.stubGlobal("fetch", vi.fn(async () => ({ ok: false })))

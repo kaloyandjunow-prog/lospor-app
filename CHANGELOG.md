@@ -42,6 +42,9 @@ the screens one by one.
 
 ### Fixed
 
+- **An entry the server refuses by a timeline rule** (before the case start, after its end, ...) is said in a dialog that waits
+  for the clinician, not a toast that goes by; the entry leaves the chart as before. A later change made on another screen stays
+  a toast.
 - **A new case starts in the hospital's time zone** where the deployment declares one (Hospital), read once at start and kept in
   the browser for a start without a network; a case keeps the zone it was started in; serverless is unchanged.
 - **Now comes from the server clock, in the case zone**, not this computer's: Start now, End now, the time the start and end cards

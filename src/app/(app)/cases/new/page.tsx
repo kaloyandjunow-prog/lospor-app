@@ -1,5 +1,6 @@
 "use client"
 
+import { RefusalDialog } from "@/components/intraop/RefusalDialog"
 import { isServerRefusal } from "@/lib/server-refusal"
 import { FinalizeUndoBanner } from "./FinalizeUndoBanner"
 import { useCasePreopProfile } from "@/hooks/useCasePreopProfile"
@@ -150,7 +151,7 @@ export default function NewCasePage() {
   const caseIdRef  = useRef<string | null>(null)
   const caseLoadingRef = useStepUrlSync(caseId, step, router)
   const savingRef  = useRef(false)
-  const { eventLog, setEventLog, applyEventOps } =
+  const { eventLog, setEventLog, applyEventOps, refusal, dismissRefusal } =
     useCaseEventLog(caseIdRef, t)
   // One idempotency key per form session: a create retried after a network
   // blip (autosave re-fires while caseIdRef is still null) can't double-create.
@@ -584,6 +585,7 @@ export default function NewCasePage() {
 
   return (
     <div className={`${step === 1 && caseLayout.sidebar ? "max-w-[1400px]" : step === 1 || (step < 3 && caseLayout.sidebar) ? "max-w-6xl" : step === 3 ? "max-w-[1200px]" : "max-w-4xl"} mx-auto space-y-8 transition-all`}>
+      <RefusalDialog message={refusal} title={t("intraop.timelineRules.refusedTitle")} okLabel={t("common.close")} onClose={dismissRefusal} />
       <FinalizeUndoBanner undoSecsLeft={undoSecsLeft} undoExpired={undoExpired} finalizedCaseId={finalizedCaseId} onUndo={handleUndo} />
 
       <CaseBanners isWatching={isWatching} holderName={holderName} onTakeover={takeover} caseId={caseId} presence={step < 3} />
