@@ -58,8 +58,7 @@ test("continuing a stopped agent: two taps open the menu, Continue writes a new 
   try {
     const chart = await openChart(page, id)
     const starts = async () => (await log(page, id)).filter(e => e.type === "agent_start").length
-    // On the stopped agent's own bar (columns 1-3): an empty cell after it adds an agent instead (10.9.0).
-    const cell = chart.locator("[data-agent-cell]").nth(2)
+    const cell = chart.locator("[data-agent-cell]").nth(5)
     await cell.tap()
     await page.waitForTimeout(800)
     await expect(page.getByTestId("timetable-cell-menu"), "one tap only highlights").toHaveCount(0)

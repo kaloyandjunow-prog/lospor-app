@@ -1,8 +1,8 @@
 import { test, expect, type Page } from "@playwright/test"
 
 /**
- * 10.9.0, through a browser: a time is typed on the wheels with the keyboard (no box above them), a click on the agent
- * lane away from a running agent opens the agent picker, and a case that has ended can still be charted. The rules are
+ * 10.9.0, through a browser: a time is typed on the wheels with the keyboard (no box above them), and a case that has ended can
+ * still be charted. The rules are
  * tested in Core and in the components; this fails when the screen goes dead.
  */
 
@@ -54,20 +54,6 @@ async function openChart(page: Page, id: string) {
   await expect(chart).toBeVisible({ timeout: 30_000 })
   return chart
 }
-
-test.describe("the agent lane", () => {
-  test("a click on an empty cell after a stopped agent opens the agent picker, not the stopped agent's menu", async ({ page }) => {
-    const { id } = await seedCase(page)
-    const chart = await openChart(page, id)
-    const cells = chart.locator("[data-agent-cell]")
-    await expect(cells.first()).toBeVisible()
-    // Well after the stop and before the end of the chart: nothing runs there.
-    await cells.nth(Math.min(12, (await cells.count()) - 1)).click()
-    await expect(page.getByText(/start agent here/i)).toBeVisible()
-    // A stopped agent's own menu offers to resume it; the picker for a new agent does not.
-    await expect(page.getByTestId("agent-resume")).toHaveCount(0)
-  })
-})
 
 test.describe("a time typed on the wheels", () => {
   test("has no box to type in; digits on the keyboard turn the wheels, 2243 to 22:43", async ({ page }) => {

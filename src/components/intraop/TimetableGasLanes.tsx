@@ -166,9 +166,9 @@ export function AgentLane({
                 : null
               if (seg && openAgentMenu(seg.name, ci, rect)) return
               if (runningOn && openAgentMenu(runningOn.name, ci, rect)) return
-              // Anywhere else on the lane -- not on a running agent's bar -- a click adds an agent (10.9.0): a second one beside
-              // the one that runs (the picker asks whether to switch or run both), or a new one after one was stopped. A stopped
-              // agent's own menu opens from its bar.
+              // After a stopped agent, its own menu: Continue puts it back, from this cell.
+              const stopped = agents.find(a => a.stopped && a.endCol < ci)
+              if (!seg && stopped && openAgentMenu(stopped.name, ci, rect)) return
               if (seg) openPickerForSeg(seg.startCol, seg, rect, ci)
               else if (!vacated) openPickerEmpty(ci, rect)
             }}
