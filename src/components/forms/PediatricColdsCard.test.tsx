@@ -1,17 +1,16 @@
 // @vitest-environment jsdom
 import { fireEvent, render, screen } from "@testing-library/react"
-import { useForm } from "react-hook-form"
+import { useForm, useWatch } from "react-hook-form"
 import { describe, expect, it, vi } from "vitest"
 import type { PreopData } from "@/components/forms/preopSchema"
 import { PediatricColdsCard } from "./PediatricColdsCard"
 
 vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key }))
 
-let applicable: boolean | undefined
 function Harness() {
-  const { control, setValue, watch } = useForm<PreopData>({ defaultValues: { coldsApplicable: false } as never })
-  applicable = watch("coldsApplicable")
-  return <PediatricColdsCard control={control} setValue={setValue} />
+  const { control, setValue } = useForm<PreopData>({ defaultValues: { coldsApplicable: false } as never })
+  const applicable = useWatch({ control, name: "coldsApplicable" })
+  return <><span data-testid="applicable">{String(applicable)}</span><PediatricColdsCard control={control} setValue={setValue} /></>
 }
 
 describe("the COLDS card (10.9.0)", () => {
@@ -22,7 +21,7 @@ describe("the COLDS card (10.9.0)", () => {
     expect(toggle.getAttribute("aria-checked")).toBe("false")
     expect(document.querySelector("input[type=checkbox], [role=checkbox]")).toBeNull()
     fireEvent.click(toggle)
-    expect(applicable).toBe(true)
+    expect(screen.getByTestId("applicable").textContent).toBe("true")
     expect(screen.getByTestId("colds-applicable").getAttribute("aria-checked")).toBe("true")
   })
 })

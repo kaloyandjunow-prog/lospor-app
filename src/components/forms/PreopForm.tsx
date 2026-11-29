@@ -1,9 +1,10 @@
 "use client"
 
-import { useState, useEffect, useMemo, useCallback, useRef } from "react"
+import { useState, useEffect, useMemo, useCallback } from "react"
 import { preopFocusTab, preopSectionForErrors, scrollToReadiness, useScrollToReadiness } from "@/lib/readiness-focus"
 import { usePreopAutosave } from "@/lib/use-preop-autosave"
-import { missingPreopFields, stillMissingPreopFields } from "@/lib/preop-validation"
+import { missingPreopFields } from "@/lib/preop-validation"
+import { useFieldErrorClearing } from "@/components/forms/use-field-error-clearing"
 import { useForm, Controller, type Resolver } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useTranslations, useLocale } from "next-intl"
@@ -343,20 +344,7 @@ export function PreopForm({ defaultValues, onSubmit, onAutoSave, layoutMode = "s
     { value: "plan",    label: t("preop.tabs.plan")    },
   ]
 
-  // A field marked red because it was missing goes back to normal as soon as it is filled (10.9.0), not only when the whole
-  // form is submitted again. One marked red because its value is invalid (a systolic of 4000) stays red until the next
-  // submit: being filled in is not what it lacks.
-  const invalidFieldsRef = useRef<Set<string>>(new Set())
-  useEffect(() => {
-    if (fieldErrors.size === 0) return
-    const subscription = watch(values => {
-      const missing = new Set([...fieldErrors].filter(key => !invalidFieldsRef.current.has(key)))
-      const still = stillMissingPreopFields(missing, values as PreopData, vitalsUTO, airwayUTO, vitalsRequired)
-      for (const key of fieldErrors) if (invalidFieldsRef.current.has(key)) still.add(key)
-      setFieldErrors(previous => still.size === previous.size ? previous : still)
-    })
-    return () => subscription.unsubscribe()
-  }, [fieldErrors, watch, vitalsUTO, airwayUTO, vitalsRequired])
+  const invalidFieldsRef = useFieldErrorClearing({ fieldErrors, setFieldErrors, watch, vitalsUTO, airwayUTO, vitalsRequired })
 
   function hasTabError(tab: string): boolean {
     if (fieldErrors.size === 0) return false

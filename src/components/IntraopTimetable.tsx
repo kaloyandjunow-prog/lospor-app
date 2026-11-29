@@ -42,6 +42,7 @@ import { infusionLaneColor } from "@lospor/core/infusion-lane-color"
 import { TimetableVitalsRows } from "@/components/intraop/TimetableVitalsRows"
 import { TimetableTimeHeader } from "@/components/intraop/TimetableTimeHeader"
 import { useTimetableDrag } from "@/components/intraop/use-timetable-drag"
+import { agentExtendDragHandlers } from "@/components/intraop/agent-extend-drag"
 import { useTouchDrag } from "@/components/intraop/touch-drag"
 import { DosingFlyout } from "@/components/intraop/DosingFlyout"
 import { flyoutInfusion } from "@/components/intraop/flyout-infusion"
@@ -925,28 +926,7 @@ export function IntraopTimetable({
   }
 
   // ── Extend drag-and-drop ─────────────────────────────────────────────────────
-  function onGripDragStart(e: React.DragEvent, startCol: number) {
-    e.dataTransfer.setData("extend-agent", String(startCol))
-    e.dataTransfer.effectAllowed = "move"
-    dragActions.agentExtendStart(startCol)
-  }
-  function onAgentCellDragOver(e: React.DragEvent, col: number) {
-    if (drag.extendingAgent === null) return
-    e.preventDefault()
-    e.stopPropagation()
-    // Retracting past the start would give the segment a negative length, so
-    // the hover clamps to the column it began in.
-    dragActions.agentExtendHover(Math.max(col, drag.extendingAgent))
-  }
-  function onAgentCellDrop(e: React.DragEvent, col: number) {
-    if (drag.extendingAgent === null) return
-    e.preventDefault()
-    const startCol = parseInt(e.dataTransfer.getData("extend-agent"))
-    if (isNaN(startCol)) return
-    handleEndDrop("agent", String(startCol), col)
-    dragActions.agentExtendEnd()
-  }
-  function onAgentDragEnd() { dragActions.agentExtendEnd() }
+  const { onGripDragStart, onAgentCellDragOver, onAgentCellDrop, onAgentDragEnd } = agentExtendDragHandlers([drag, dragActions], handleEndDrop)
 
   // ── Drug/fluid drag ──────────────────────────────────────────────────────────
   function onDrugDragOver(e: React.DragEvent, col: number)  { if (e.dataTransfer.types.includes("ext-inf") || e.dataTransfer.types.includes("ext-fluid") || e.dataTransfer.types.includes("extend-agent")) return; e.preventDefault(); dragActions.dropTargetOver(col) }

@@ -45,7 +45,8 @@ import { onOutboxChange } from "@/lib/case-outbox"
 import { autosaveManager } from "@/lib/autosave-manager"
 import { blockedSaveMessage, failedSaveMessage, withBlockedPreopRejection } from "@/lib/blocked-save-message"
 import { randomId } from "@/lib/random-id"
-import { canProgressAfterSave, type SaveOutcomeKind } from "@lospor/core/save-progression"
+import { canProgressAfterSave } from "@lospor/core/save-progression"
+import { saveOutcomeKind } from "@/lib/save-outcome-kind"
 import { usePendingCloseCountdown } from "@/hooks/usePendingCloseCountdown"
 import { submitCaseForReview, submitForReviewMessage, refetchAwaitingReviewAt } from "@/lib/submit-case-for-review"
 import { useCaseEventLog } from "./useCaseEventLog"
@@ -428,13 +429,6 @@ export default function NewCasePage() {
       setTimeout(() => setSaveStatus(s => s === "saved" ? "idle" : s), 2000)
     }
   }, [isWatching, saveSection])
-
-  /** `saveSection`'s own ad hoc result shape, read as what the shared decision expects. */
-  function saveOutcomeKind(saved: Awaited<ReturnType<typeof saveSection>>): SaveOutcomeKind {
-    if (saved === true) return "saved"
-    if (saved === "queued" || saved === "blocked") return saved
-    return "failed"
-  }
 
   // ── Manual submit handlers ────────────────────────────────────────────────
   // The step advances only once the shared decision says the save was good
