@@ -200,6 +200,14 @@ describe("the date beside the start and end of surgery", () => {
       expect(screen.queryByTestId("intraop-start-popover")).toBeNull()
     })
 
+    it("gives the length on the saved end's own day, for an end two days after the start", () => {
+      // Start 14 Oct 08:00, end 16 Oct 09:00 (Sofia): reopening the end card on 09:30 is 49 h 30 min, not 1 h 30 min.
+      render(<Harness defaults={{ startTime: "08:00", startedAt: "2026-10-14T05:00:00.000Z", endTime: "09:00", endedAt: "2026-10-16T06:00:00.000Z" } as never} onSave={() => {}} />)
+      act(() => { fireEvent.click(screen.getByTestId("intraop-end-time")) })
+      act(() => { fireEvent.change(screen.getByTestId("time-wheel-typed"), { target: { value: "0930" } }) })
+      expect(screen.getByTestId("intraop-end-duration").textContent).toContain("49 h 30 min")
+    })
+
     it("has a close button on the card, for a touch screen with no Escape", () => {
       render(<Harness defaults={{}} onSave={() => {}} />)
       fireEvent.click(screen.getByText("intraop.timeline.startCase"))

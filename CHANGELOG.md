@@ -12,7 +12,8 @@ the screens one by one.
   The card closes with Escape, a press outside, and now a × for a touch screen.
 - **A case started 12 hours back or more asks whether it has ended**, in the end card: a question, not an assumption; closing it leaves
   the case running. The chart's clock stops stretching it 48 hours past the start, so a case charted from days back does not draw
-  hundreds of empty cells. An end planned after now is allowed.
+  hundreds of empty cells. An end planned after now is allowed. The duration in the end card counts on the saved end's own day
+  (an end two days after the start is not shown as a few minutes).
 - **The wheel chooses while it scrolls** (no tap on the number), with a small buzz where a browser allows it. The mouse wheel speeds up
   on a quick run of notches, up to eight steps at a time.
 - **A time typed on a suggestion card, a context link, an event edit and in the airway and vascular panels** is the first such time at

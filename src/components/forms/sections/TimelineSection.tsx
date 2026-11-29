@@ -110,7 +110,10 @@ export function TimelineSection({
   const endDurationLabel = (() => {
     if (!savedStart || !zoneNow || Number.isNaN(savedStart.getTime())) return null
     const hhmm = formatClockTime(wheel)
-    const end = endInstantForWallClock(savedStart, hhmm, zoneNow, defaultEndDayOffset(savedStart, hhmm, zoneNow))
+    // The same day the end would be saved on: a saved end keeps its day (an end two days after the start stays there), a first
+    // end follows the start (the next day when its clock time is earlier).
+    const offset = savedStartKey && savedEndKey ? daysBetweenDateKeys(savedStartKey, savedEndKey) ?? 0 : defaultEndDayOffset(savedStart, hhmm, zoneNow)
+    const end = endInstantForWallClock(savedStart, hhmm, zoneNow, offset)
     return end ? formatCaseDuration(end.getTime() - savedStart.getTime()) : null
   })()
 
