@@ -19,6 +19,7 @@ import { LaneTotal, totalColumn } from "./lane-extras"
 import { intraopFluidTotalLabel } from "@lospor/core/intraop-run-totals"
 import { useLocale } from "next-intl"
 import { runsOnAt } from "@lospor/core/intraop-summary"
+import { serverNow } from "@/lib/intraop-clock"
 
 /**
  * One fluid lane: a single line running down the chart.
@@ -102,7 +103,7 @@ export function FluidLane({
   const currentLabel = runningNow ? [displayFluidName(runningNow.name), currentFluidRate(runningNow) != null ? `${currentFluidRate(runningNow)} mL/h` : null].filter(Boolean).join(" · ") : null
   const language = useLocale() === "bg" ? "bg" : "en"
   // Core's total: how much, in how long, at what rate -- the same words as the PWA's row.
-  const totalOf = (seg: TimetableFluid) => intraopFluidTotalLabel(seg, { now: new Date(), language }, seg.endCol)
+  const totalOf = (seg: TimetableFluid) => intraopFluidTotalLabel(seg, { now: serverNow(), language }, seg.endCol)
 
   return (
     <div {...ttLane(`fluid:${label}`)} className="flex min-h-[44px] border-t border-slate-100 dark:border-[#2a2a2a] relative">

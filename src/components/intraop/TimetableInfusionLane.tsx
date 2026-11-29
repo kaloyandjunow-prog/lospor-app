@@ -21,6 +21,7 @@ import { LaneTotal, totalColumn } from "./lane-extras"
 import { intraopInfusionTotalLabel } from "@lospor/core/intraop-run-totals"
 import type { TciPatient } from "@lospor/core/tci"
 import { useLocale } from "next-intl"
+import { serverNow } from "@/lib/intraop-clock"
 
 /** An infusion's applied rates as strip stretches, for the ghost drawn while it is dragged. */
 function infusionStretches(seg: TimetableInfusion): StripStretch[] {
@@ -148,7 +149,7 @@ export function InfusionLane({
   })() : null
   const language = useLocale() === "bg" ? "bg" : "en"
   // Core's total: the amount and how long, the same words as the PWA's row.
-  const totalOf = (seg: TimetableInfusion) => intraopInfusionTotalLabel(seg, { ibw: facts?.ibw ?? null, tbw: facts?.tbw ?? null, tciPatient: (facts?.tciPatient ?? null) as TciPatient | null, now: new Date(), language })
+  const totalOf = (seg: TimetableInfusion) => intraopInfusionTotalLabel(seg, { ibw: facts?.ibw ?? null, tbw: facts?.tbw ?? null, tciPatient: (facts?.tciPatient ?? null) as TciPatient | null, now: serverNow(), language })
 
   return (
     <div

@@ -40,6 +40,14 @@ the screens one by one.
   menu; the event list scrolls.
 - The autofill prompts (case still running, fill missed vitals) go away when the intraop screen is left.
 
+### Fixed
+
+- **Now comes from the server clock, in the case zone**, not this computer's: Start now, End now, the time the start and end cards
+  open on, a 12-hour-back start, fluid starts and ends, the totals and the pending-close countdown. A computer with a wrong clock
+  no longer moves the case.
+- **Times in the event log and the complications list, and in the agent card,** are shown in the case zone.
+- **End case's next-day flag** compares the end's wall clock in the case zone with the start, not this computer's clock.
+
 ### Tests
 
 - Start/end card (chips, wheel, close ×, past-start question and duration, planned end), the wheel (live choice, accelerating notches),

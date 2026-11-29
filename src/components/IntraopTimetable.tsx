@@ -1,5 +1,6 @@
 "use client"
 
+import { caseClockOf } from "@/lib/case-clock"
 import type { VitalKey } from "@/types/timetable"
 import { useState, useRef, useEffect, useMemo, useCallback } from "react"
 import { useIntraopLibraryConfig } from "@/lib/use-intraop-library-config"
@@ -1661,7 +1662,7 @@ export function IntraopTimetable({
       // Opened on a later column of the bar: a change from that time (10.0.0).
       const mode = editing ? agentEditMode(editing, pickerAtCol ?? editing.startCol) : "start"
       const atStamp = pickerAtCol != null ? tsForCol(pickerAtCol) : null
-      const atTime = atStamp ? new Date(atStamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : ""
+      const atTime = atStamp ? caseClockOf(atStamp, attention?.timeZone) : ""
       return (
         <AgentPopover
           editCaption={editing && mode !== "start"

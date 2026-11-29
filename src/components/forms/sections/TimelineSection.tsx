@@ -23,6 +23,7 @@ import {
   instantFromDateKey,
   isValidTimeZone,
   localDateKey,
+  localTimeOf,
   monthYearOf,
   resolvedTimeZone,
   shiftDateKey,
@@ -30,10 +31,12 @@ import {
 } from "@/lib/intraop-time"
 import { TEMPLATES, type Template } from "./timeline-templates"
 import { AIRWAY_DEVICES_WITH_SUBOPTIONS } from "@lospor/core/intraop"
+import { serverNow } from "@/lib/intraop-clock"
 
-function nowHHMM() {
-  const now = new Date()
-  return `${String(now.getHours()).padStart(2,"0")}:${String(now.getMinutes()).padStart(2,"0")}`
+/** Now on the server clock, in the case zone (10.9.0): never the clock or the zone of this computer. */
+function nowHHMM(zone: string | null) {
+  const now = serverNow()
+  return (zone ? localTimeOf(now, zone) : null) ?? `${String(now.getHours()).padStart(2,"0")}:${String(now.getMinutes()).padStart(2,"0")}`
 }
 
 export function TimelineSection({
@@ -97,7 +100,7 @@ export function TimelineSection({
   }
 
   const zoneNow = caseZone()
-  const todayKey = (zoneNow && localDateKey(new Date(), zoneNow)) ?? new Date().toISOString().slice(0, 10)
+  const todayKey = (zoneNow && localDateKey(serverNow(), zoneNow)) ?? serverNow().toISOString().slice(0, 10)
   // Watched, not read once: the dates beside the times redraw when either changes.
   const watchedStart = watch("startedAt")
   const watchedEnd = watch("endedAt")
@@ -131,7 +134,7 @@ export function TimelineSection({
     saveFormNow({ ...timing, ...(monthYear ? { monthYear } : {}) })
     // A case started 12 hours back or more is being charted afterwards: ask for its end at once, in the end card. This is a
     // question and not an assumption: closing the card leaves the case running.
-    if (startAsksForEnd(instant, new Date()) && !getValues("endTime")) {
+    if (startAsksForEnd(instant, serverNow()) && !getValues("endTime")) {
       setWheel(clockTimeFromHhmm(timing.startTime) ?? { hour: 0, minute: 0 })
       setAskedForEnd(true)
       setPopover("end")
@@ -142,7 +145,7 @@ export function TimelineSection({
     const zone = caseZone()
     if (!zone) return
     const instant = chosenStartKey === todayKey
-      ? startInstantForWallClock(new Date(), hhmm, zone)
+      ? startInstantForWallClock(serverNow(), hhmm, zone)
       : instantFromDateKey(chosenStartKey, hhmm, zone)
     if (instant) applyStartInstant(instant)
   }
@@ -244,7 +247,7 @@ export function TimelineSection({
             )} />
             {!watch("startTime") && !watch("endTime") && (
               <button type="button"
-                onClick={() => openPopover("start", nowHHMM())}
+                onClick={() => openPopover("start", nowHHMM(caseZone()))}
                 className="text-xs font-semibold px-3 py-1.5 rounded-full border-2 border-blue-400 text-blue-500 hover:bg-blue-500 hover:text-white transition-colors whitespace-nowrap">
                 {t("intraop.timeline.startCase")}
               </button>
@@ -254,7 +257,7 @@ export function TimelineSection({
           {!watch("startTime") && popover === "start" && (
             <CasePopover onClose={closePopover} closeLabel={t("common.close")} testId="intraop-start-popover" tone="start">
               <button type="button" data-testid="intraop-start-now"
-                onClick={() => { applyStartInstant(new Date()); closePopover() }}
+                onClick={() => { applyStartInstant(serverNow()); closePopover() }}
                 className="w-full min-h-11 text-sm font-semibold px-3 py-2 rounded-lg bg-blue-500 hover:bg-blue-600 text-white transition-colors">
                 {t("intraop.timeline.startNow")}
               </button>
@@ -288,14 +291,14 @@ export function TimelineSection({
               testId="intraop-end-day"
             /> : null}
             {watch("endTime") ? (
-              <button type="button" data-testid="intraop-end-time" onClick={() => openPopover("end", watch("endTime") ?? nowHHMM())}
+              <button type="button" data-testid="intraop-end-time" onClick={() => openPopover("end", watch("endTime") ?? nowHHMM(caseZone()))}
                 className="text-xs font-semibold px-3 py-1.5 rounded-full border-2 border-red-500 bg-red-500 text-white hover:bg-red-600 whitespace-nowrap font-mono transition-colors">
                 {t("intraop.timeline.endCase")} · {watch("endTime")}
               </button>
             ) : null}
             {!watch("endTime") && (
               <button type="button"
-                onClick={() => openPopover("end", nowHHMM())}
+                onClick={() => openPopover("end", nowHHMM(caseZone()))}
                 className="text-xs font-semibold px-3 py-1.5 rounded-full border-2 border-red-400 text-red-500 hover:bg-red-500 hover:text-white transition-colors whitespace-nowrap">
                 {t("intraop.timeline.endCase")}
               </button>
@@ -318,10 +321,10 @@ export function TimelineSection({
                 <Controller name="endTime" control={control} render={({ field }) => (
                   <button type="button" data-testid="intraop-end-now"
                     onClick={() => {
-                      const now = new Date()
+                      const now = serverNow()
                       const zone = caseZone()
                       const timing = zone ? buildIntraopEndTiming(now, zone) : null
-                      const endTime = timing?.endTime ?? nowHHMM()
+                      const endTime = timing?.endTime ?? nowHHMM(caseZone())
                       const endKey = zone ? localDateKey(now, zone) : null
                       const nextDay = !!savedStartKey && !!endKey && (daysBetweenDateKeys(savedStartKey, endKey) ?? 0) > 0
                       field.onChange(endTime)
