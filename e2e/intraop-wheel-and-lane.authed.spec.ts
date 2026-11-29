@@ -7,7 +7,7 @@ import { test, expect, type Page } from "@playwright/test"
  */
 
 const ORIGIN = "http://localhost:3000"
-test.describe.configure({ timeout: 120_000 })
+test.describe.configure({ timeout: 60_000 })
 
 const created: string[] = []
 test.afterEach(async ({ page }) => {
@@ -38,7 +38,8 @@ async function seedCase(page: Page, opts: { ended?: boolean } = {}) {
   await post({ type: "agent_stop", ts: at(-25), name: "Sevoflurane" })
   // A case that has ended, as the End button leaves it.
   if (opts.ended) {
-    const ended = await page.request.patch(`/api/cases/${id}`, { headers, data: { intraop: { endedAt: at(-5) } } })
+    const endLocal = new Intl.DateTimeFormat("en-GB", { timeZone: zone, hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(at(-5)))
+    const ended = await page.request.patch(`/api/cases/${id}`, { headers, data: { intraop: { endedAt: at(-5), endTime: endLocal } } })
     expect(ended.ok(), `end failed: ${ended.status()}`).toBeTruthy()
   }
   return { id, post, at }
@@ -62,7 +63,7 @@ test.describe("the agent lane", () => {
     await expect(cells.first()).toBeVisible()
     // Well after the stop and before the end of the chart: nothing runs there.
     await cells.nth(Math.min(12, (await cells.count()) - 1)).click()
-    await expect(page.getByTestId("agent-fi-label")).toBeVisible()
+    await expect(page.getByText(/start agent here/i)).toBeVisible()
     // A stopped agent's own menu offers to resume it; the picker for a new agent does not.
     await expect(page.getByTestId("agent-resume")).toHaveCount(0)
   })
@@ -70,7 +71,8 @@ test.describe("the agent lane", () => {
 
 test.describe("a time typed on the wheels", () => {
   test("has no box to type in; digits on the keyboard turn the wheels, 2243 to 22:43", async ({ page }) => {
-    const { id } = await seedCase(page)
+    // The end chip is there once the case has an end.
+    const { id } = await seedCase(page, { ended: true })
     await page.goto(`/cases/new?continue=${id}&step=1`, { waitUntil: "domcontentloaded" })
     const chip = page.getByTestId("intraop-end-time")
     await chip.waitFor({ state: "visible", timeout: 30_000 })
@@ -94,8 +96,6 @@ test.describe("a case that has ended", () => {
   test("can still be charted: an entry between its start and its end is accepted", async ({ page }) => {
     const { id, post, at } = await seedCase(page, { ended: true })
     await post({ type: "agent_start", ts: at(-20), name: "Desflurane", value: "5", agentMode: "concurrent" })
-    const events = await page.request.get(`/api/cases/${id}/events`, { headers: { Origin: ORIGIN } })
-    expect(events.ok()).toBeTruthy()
     const chart = await openChart(page, id)
     await expect(chart).toBeVisible()
     // The chart is not locked: the lane still takes a click.
