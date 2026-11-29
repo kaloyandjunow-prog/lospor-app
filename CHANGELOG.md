@@ -12,6 +12,9 @@ the screens one by one.
 - **A time typed on the wheels**: the box above the time wheel is gone. With the wheel open, digits typed on a keyboard turn
   it (2243 sets 22:43), Backspace takes the last digit back, and a pause starts a new time. A finger or the mouse turns it as
   before.
+- **A second agent from the agent lane**: a click on the lane anywhere but a running agent's bar opens the agent picker, which
+  asks whether to switch or run both. A stopped agent's menu opens from its own bar, no longer from the empty cells after it.
+
 - **Start and end of the case are two chips, with no labels and no time picker beside them.** A chip opens one floating card with the
   24-hour wheel (it takes no room in the page and does not clip at the section's edge); the end card also shows the case's duration.
   The card closes with Escape, a press outside, and now a × for a touch screen.
@@ -72,7 +75,7 @@ the screens one by one.
 
 - Start/end card (chips, wheel, close ×, past-start question and duration, planned end), the wheel (live choice, accelerating notches),
   the keyboard centring, the COLDS switch, the screen choice, the section card's overflow, midnight times on suggestion cards, the
-  timetable clock bound, the names of the two history cards; the keyboard typed on the wheels (`TimeWheel.keyboard.test.tsx`); the doctor and nurses on the dashboard row. Browser test `intraop-wheel-and-lane.authed.spec.ts` (2243 on the wheels, a case that has ended is still charted, an entry before the start is refused): written, not yet run, because it needs the e2e database.
+  timetable clock bound, the names of the two history cards; the keyboard typed on the wheels (`TimeWheel.keyboard.test.tsx`); an agent added from an empty cell of the lane; the doctor and nurses on the dashboard row. Browser test `intraop-wheel-and-lane.authed.spec.ts` (picker from the lane, 2243 on the wheels, a case that has ended is still charted, an entry before the start is refused): written, not yet run, because it needs the e2e database.
 
 ## [10.8.0] - 2026-11-23
 
