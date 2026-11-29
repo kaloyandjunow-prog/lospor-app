@@ -53,26 +53,28 @@ async function tapTwice(target: ReturnType<Page["locator"]>) {
   await target.tap()
 }
 
-// 10.9.0: a click on the agent lane away from a running agent adds an agent. After an agent was stopped that is a new start from the
-// picker (the agent and its dose), no longer the stopped agent's own menu.
-test("a tap on the cell after a stopped agent opens the picker, and choosing the agent writes a new start", async ({ page }) => {
+test("continuing a stopped agent: two taps open the menu, Continue writes a new start, Undo takes it back", async ({ page }) => {
   const id = await seed(page, stoppedSevo)
   try {
     const chart = await openChart(page, id)
     const starts = async () => (await log(page, id)).filter(e => e.type === "agent_start").length
-    const cell = chart.locator("[data-agent-cell]").nth(5)
-    const picker = page.getByText(/start agent here/i)
+    // On the stopped agent's own bar (columns 1-3): an empty cell after it adds an agent instead (10.9.0).
+    const cell = chart.locator("[data-agent-cell]").nth(2)
     await cell.tap()
-    // A first tap may only highlight the cell, as everywhere on the chart; a second opens the picker.
-    if (!(await picker.isVisible().catch(() => false))) await cell.tap()
-    await expect(picker).toBeVisible()
-    await expect(page.getByTestId("timetable-cell-menu"), "not the stopped agent's menu").toHaveCount(0)
+    await page.waitForTimeout(800)
+    await expect(page.getByTestId("timetable-cell-menu"), "one tap only highlights").toHaveCount(0)
     expect(await starts()).toBe(1)
-    await page.getByRole("button", { name: "Sevoflurane", exact: true }).tap()
-    const dose = page.getByTestId("agent-fi-label").locator("xpath=following-sibling::*[1]")
-    await dose.locator("button[aria-pressed]").first().tap()
-    await page.getByRole("button", { name: "Start Sevoflurane" }).tap()
-    await expect.poll(starts, { timeout: 15_000 }).toBe(2)
+    await cell.tap()
+    await page.getByTestId("cell-menu-resume").tap()
+    // Continue puts the agent back to running: a new start, or the stop taken away.
+    const stops = async () => (await log(page, id)).filter(e => e.type === "agent_stop").length
+    const running = async () => (await starts()) === 2 || (await stops()) === 0
+    await expect.poll(running, { timeout: 15_000 }).toBe(true)
+
+    await page.getByTestId("timetable-undo").tap()
+    await expect.poll(async () => !(await running()), { timeout: 15_000 }).toBe(true)
+    await page.getByTestId("timetable-redo").tap()
+    await expect.poll(running, { timeout: 15_000 }).toBe(true)
   } finally { await page.request.delete(`/api/cases/${id}`, { headers: { Origin: ORIGIN } }) }
 })
 
