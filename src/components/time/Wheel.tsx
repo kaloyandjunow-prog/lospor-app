@@ -69,16 +69,25 @@ export function Wheel({ values, value, onChange, format, label, testId }: {
     const el = ref.current
     if (!el) return
     let travelled = 0
+    // A quick run of notches speeds up: each one that follows within 140 ms of the last takes more steps, to 8 at a time.
+    let lastAt = -Infinity
+    let streak = 0
+    let lastDirection = 0
     const onWheel = (event: WheelEvent) => {
       event.preventDefault()
       travelled += event.deltaMode === 1 ? event.deltaY * 16 : event.deltaY
       if (Math.abs(travelled) < 40) return
-      const step = travelled > 0 ? 1 : -1
+      const direction = travelled > 0 ? 1 : -1
       travelled = 0
+      const at = event.timeStamp
+      streak = at - lastAt < 140 && direction === lastDirection ? Math.min(streak + 1, 7) : 0
+      lastAt = at
+      lastDirection = direction
+      const step = direction * (1 + streak)
       const { values: list, onChange: change } = latest.current
       if (list.length === 0) return
       // Notches before the screen has redrawn go on from the last one.
-      position.current = (position.current + step + list.length) % list.length
+      position.current = (((position.current + step) % list.length) + list.length) % list.length
       change(list[position.current])
       tick()
     }

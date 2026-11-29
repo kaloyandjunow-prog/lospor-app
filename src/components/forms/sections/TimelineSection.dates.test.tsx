@@ -200,6 +200,22 @@ describe("the date beside the start and end of surgery", () => {
       expect(screen.queryByTestId("intraop-start-popover")).toBeNull()
     })
 
+    it("has a close button on the card, for a touch screen with no Escape", () => {
+      render(<Harness defaults={{}} onSave={() => {}} />)
+      fireEvent.click(screen.getByText("intraop.timeline.startCase"))
+      fireEvent.click(screen.getByTestId("intraop-start-popover-close"))
+      expect(screen.queryByTestId("intraop-start-popover")).toBeNull()
+    })
+
+    it("takes an end planned after now: it is saved, not refused", () => {
+      const saves: Record<string, unknown>[] = []
+      render(<Harness defaults={{ startTime: "09:00", startedAt: "2026-10-16T06:00:00.000Z" } as never} onSave={data => saves.push(data)} />)
+      fireEvent.click(screen.getByText("intraop.timeline.endCase"))
+      fireEvent.change(screen.getByTestId("time-wheel-typed"), { target: { value: "1500" } })
+      fireEvent.click(screen.getByTestId("intraop-end-confirm"))
+      expect(saves.at(-1)).toMatchObject({ endTime: "15:00" })
+    })
+
     it("ends the case from its own card: now, or a time on the wheel", () => {
       const saves: Record<string, unknown>[] = []
       render(<Harness defaults={{ startTime: "09:00", startedAt: "2026-10-16T06:00:00.000Z" } as never} onSave={data => saves.push(data)} />)

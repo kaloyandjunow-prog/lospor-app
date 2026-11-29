@@ -15,13 +15,13 @@ describe("the wheel with a mouse", () => {
     fireEvent.wheel(wheel, { deltaY: -100 })
     expect(onChange).toHaveBeenLastCalledWith(5)
   })
-  it("goes on from the last step when several notches come before the screen has redrawn", () => {
+  it("goes on from the last step when several notches come before the screen has redrawn, and a quick run of notches speeds up", () => {
     const onChange = vi.fn()
     render(<Wheel values={values} value={2} onChange={onChange} label="Day" testId="wheel" />)
     const wheel = screen.getByTestId("wheel")
     fireEvent.wheel(wheel, { deltaY: 100 })
     fireEvent.wheel(wheel, { deltaY: 100 })
-    expect(onChange.mock.calls.map(call => call[0])).toEqual([3, 4])
+    expect(onChange.mock.calls.map(call => call[0])).toEqual([3, 5])
   })
   it("ignores a tiny trackpad movement until it adds up to a notch", () => {
     const onChange = vi.fn()

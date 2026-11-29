@@ -249,7 +249,7 @@ export function TimelineSection({
           </div>
           {timeErrors.startTime && <p className="text-xs font-semibold text-red-600 dark:text-red-400">{t("intraop.timeline.required")}</p>}
           {!watch("startTime") && popover === "start" && (
-            <CasePopover onClose={closePopover} testId="intraop-start-popover" tone="start">
+            <CasePopover onClose={closePopover} closeLabel={t("common.close")} testId="intraop-start-popover" tone="start">
               <button type="button" data-testid="intraop-start-now"
                 onClick={() => { applyStartInstant(new Date()); closePopover() }}
                 className="w-full min-h-11 text-sm font-semibold px-3 py-2 rounded-lg bg-blue-500 hover:bg-blue-600 text-white transition-colors">
@@ -310,7 +310,7 @@ export function TimelineSection({
             <p className="text-xs font-semibold text-amber-600 dark:text-amber-400" data-testid="intraop-longer-than-day">{t("intraop.timeline.longerThanDay")}</p>
           )}
           {popover === "end" && (
-            <CasePopover onClose={closePopover} testId="intraop-end-popover" tone="end">
+            <CasePopover onClose={closePopover} closeLabel={t("common.close")} testId="intraop-end-popover" tone="end">
               {!watch("endTime") ? (
                 <Controller name="endTime" control={control} render={({ field }) => (
                   <button type="button" data-testid="intraop-end-now"

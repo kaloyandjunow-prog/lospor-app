@@ -6,11 +6,13 @@ import { useEffect, useRef, type ReactNode } from "react"
  * A card that floats over the form under the control that opened it (10.9.0): it takes no room in the page, so opening it
  * never pushes the sections below it down. Escape or a press outside closes it.
  */
-export function CasePopover({ onClose, children, testId, tone }: {
+export function CasePopover({ onClose, children, testId, tone, closeLabel = "Close" }: {
   onClose: () => void
   children: ReactNode
   testId: string
   tone: "start" | "end"
+  /** The name of the close button (a touch screen has no Escape). */
+  closeLabel?: string
 }) {
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -28,8 +30,10 @@ export function CasePopover({ onClose, children, testId, tone }: {
       ref={ref}
       role="dialog"
       data-testid={testId}
-      className={`absolute left-0 top-full z-40 mt-1 w-72 max-w-[calc(100vw-2rem)] space-y-3 rounded-xl border bg-white p-3 shadow-xl dark:bg-[#1f1f1f] ${border}`}
+      className={`absolute left-0 top-full z-40 mt-1 w-72 max-w-[calc(100vw-2rem)] space-y-3 rounded-xl border bg-white p-3 pt-9 shadow-xl dark:bg-[#1f1f1f] ${border}`}
     >
+      <button type="button" data-testid={`${testId}-close`} aria-label={closeLabel} onClick={onClose}
+        className="absolute right-1 top-1 flex h-9 w-9 items-center justify-center rounded-lg text-lg leading-none text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-[#2a2a2a]">×</button>
       {children}
     </div>
   )
