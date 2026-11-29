@@ -53,12 +53,14 @@ const WHY: readonly Exclude<AirwayExchangeReason, "reintubation">[] = ["failed_d
 type Details = Record<string, string | number | boolean | null | undefined>
 
 export function AirwaySmartPanel({
-  request, entries, patient, startedAt, now, timeZone, difficultAirway, deviceLabel, toolLabel, toolCodes, onSave, onClose,
+  request, entries, patient, startedAt, endedAt, now, timeZone, difficultAirway, deviceLabel, toolLabel, toolCodes, onSave, onClose,
 }: {
   request: AirwaySmartRequest
   entries: readonly AirwayDeviceEntry[]
   patient: AirwayPatient
   startedAt: string | null
+  /** The case end (10.9.0): a picked time after it is outside the case, as the chart says. Absent while it runs. */
+  endedAt?: string | null
   now: () => string
   timeZone: string | null
   difficultAirway: boolean
@@ -91,7 +93,7 @@ export function AirwaySmartPanel({
   // The first such time at or after the start of the case (not the day of the start): 23:55 after a 23:50 start is five
   // minutes in, 00:05 is the next day, and 23:45 is before the case and is refused.
   const pickedInstant = timeZone && pickedClock
-    ? instantWithinCase(pickedClock, { timeZone, startedAt: startedAt ? new Date(startedAt) : null, now: new Date(now()) })?.toISOString() ?? null
+    ? instantWithinCase(pickedClock, { timeZone, startedAt: startedAt ? new Date(startedAt) : null, endedAt: endedAt ? new Date(endedAt) : null, now: new Date(now()) })?.toISOString() ?? null
     : null
   const timeMissing = ((choice === "start" || choice === "now") && startedAt == null)
     || (choice === "timeline" && !request.at)

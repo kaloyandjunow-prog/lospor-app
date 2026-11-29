@@ -42,6 +42,15 @@ the screens one by one.
 
 ### Fixed
 
+- **Review fixes:** a click after a running agent opens its menu even when an earlier agent on the lane was stopped; a field
+  marked red for an invalid value stays red until the next submit (only a missing one clears as it is filled); the two
+  anamnesis columns open grouped questions one by one; a typed time on a context or complication card of an older case with no
+  saved zone is taken; the button that opened a floating card closes it; a toggle card's hint shows on keyboard focus only; the
+  planned-stop grip is wider for a finger, and a bar keeps its own grip when the planned stop is beyond the drawn columns;
+  refusal dialogs queue; the hospital's zone is asked for again after a missed first answer; a fasting value off the half
+  hours opens the wheel on the nearest half hour, not 0; a decimal comma ("0,5 g") no longer cuts a typed entry in two; a
+  field in a fixed sheet never scrolls the page behind it; a tapped value on the wheel is one change and one tick; the airway and
+  vascular panels know the case end.
 - **An entry the server refuses by a timeline rule** (before the case start, after its end, ...) is said in a dialog that waits
   for the clinician, not a toast that goes by; the entry leaves the chart as before. A later change made on another screen stays
   a toast.

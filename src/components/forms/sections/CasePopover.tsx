@@ -18,6 +18,9 @@ export function CasePopover({ onClose, children, testId, tone, closeLabel = "Clo
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") onClose() }
     const onPointer = (event: PointerEvent) => {
+      // The button that opened a card toggles it itself: a press on it is not a press outside, or the card would close here
+      // and open again on the click that follows (10.9.0).
+      if ((event.target as Element | null)?.closest?.("[data-popover-opener]")) return
       if (ref.current && !ref.current.contains(event.target as Node)) onClose()
     }
     document.addEventListener("keydown", onKey)

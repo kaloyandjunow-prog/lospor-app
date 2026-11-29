@@ -1,5 +1,6 @@
 "use client"
 
+import { TOUCH_GRIP } from "./touch-drag"
 import { useTranslations } from "next-intl"
 
 /**
@@ -66,10 +67,18 @@ export function PlannedStopMarker({ grip }: { grip?: PlannedStopGrip }) {
           data-testid="planned-stop-grip"
           onDragStart={event => { event.stopPropagation(); event.dataTransfer.setData("text/plain", "planned-stop"); grip.onDragStart(event) }}
           onDragEnd={grip.onDragEnd}
-          className="pointer-events-auto absolute inset-y-0 -left-1.5 z-40 w-3 cursor-col-resize rounded-sm bg-sky-500/30 hover:bg-sky-500/60"
+          className={`pointer-events-auto absolute inset-y-0 -left-1.5 z-40 w-3 cursor-col-resize rounded-sm bg-sky-500/30 hover:bg-sky-500/60 ${TOUCH_GRIP}`}
         />
       ) : null}
       <span aria-hidden className="absolute -top-px left-0 flex h-4 w-5 items-center justify-center rounded-br bg-sky-500"><span className="h-2 w-2 rounded-[1px] bg-slate-950" /></span>
     </span>
   )
+}
+
+/**
+ * Whether a planned stop's own grip is drawn in this row (10.9.0): the bar's end grip steps aside only then. A planned stop
+ * beyond the columns drawn (the chart grows about an hour past now) has no grip on screen, so the bar keeps its own.
+ */
+export function plannedGripHere(plannedStopCol: number | null | undefined, colStart: number, colEnd: number): boolean {
+  return plannedStopCol != null && plannedStopCol >= colStart && plannedStopCol < colEnd
 }

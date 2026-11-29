@@ -76,4 +76,27 @@ describe("a field going to the middle above the keyboard (10.9.0)", () => {
     centreField(field)
     expect(box.scrollTop).toBe(0)
   })
+
+  it("moves what scrolls inside a fixed sheet, and never the page container behind the sheet", () => {
+    const page = document.createElement("div")
+    page.style.overflowY = "auto"
+    const sheet = document.createElement("div")
+    sheet.style.position = "fixed"
+    sheet.style.overflowY = "auto"
+    const input = document.createElement("input")
+    sheet.appendChild(input)
+    page.appendChild(sheet)
+    document.body.appendChild(page)
+    layout(sheet, input, { content: 2000, client: 800, fieldTop: 1000 })
+    layout(page, input, { content: 4000, client: 800, fieldTop: 1000 })
+    // The field sits in the sheet: the sheet scrolls it to the middle, the page behind stays where it was.
+    let pageTop = 0
+    Object.defineProperty(page, "scrollTop", { get: () => pageTop, set: value => { pageTop = value }, configurable: true })
+    let sheetTop = 0
+    Object.defineProperty(sheet, "scrollTop", { get: () => sheetTop, set: value => { sheetTop = Math.max(0, Math.min(value, 1200)) }, configurable: true })
+    input.getBoundingClientRect = () => ({ top: 1000 - sheetTop - pageTop, height: 40, bottom: 0, left: 0, right: 0, width: 100, x: 0, y: 0, toJSON: () => ({}) }) as DOMRect
+    centreField(input)
+    expect(sheetTop).toBe(820)
+    expect(pageTop).toBe(0)
+  })
 })

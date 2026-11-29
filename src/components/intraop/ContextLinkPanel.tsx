@@ -1,5 +1,6 @@
 "use client"
 
+import { clinicalTimeZone } from "@lospor/core/clinical-zone"
 import { useMemo, useState } from "react"
 import { useLocale, useTranslations } from "next-intl"
 import { contextLinkAnswerOps, type ContextLinkAnswer } from "@lospor/core/intraop-suggestions"
@@ -37,12 +38,10 @@ export function ContextLinkPanel({ entry, attention, sheets, onClose }: {
   })
   const pickedClock = clockTimeFromHhmm(picked)
   const timeIso = useMemo<string | null>(() => {
-    const zone = link?.timeZone
-    if (!pickedClock) return null
-    if (zone && isValidTimeZone(zone)) {
-      return instantWithinCase(pickedClock, { timeZone: zone, startedAt: link?.startedAt ? new Date(link.startedAt) : null, now: new Date(sheets.nowIso()) })?.toISOString() ?? null
-    }
-    return null
+    // The case's zone, or the hospital's (or this device's) for an older case that has none (10.9.0).
+    const zone = clinicalTimeZone(link?.timeZone)
+    if (!pickedClock || !zone) return null
+    return instantWithinCase(pickedClock, { timeZone: zone, startedAt: link?.startedAt ? new Date(link.startedAt) : null, now: new Date(sheets.nowIso()) })?.toISOString() ?? null
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [picked, link?.timeZone, link?.startedAt])
   if (!link) return null

@@ -50,7 +50,7 @@ export function ToggleCard({ checked, onChange, label, hint, testId, id, disable
         <span
           role="tooltip"
           data-testid={testId ? `${testId}-hint` : undefined}
-          className={`pointer-events-none absolute left-2 right-2 top-full z-20 mt-1 rounded-lg bg-slate-900 px-3 py-2 text-xs font-normal text-white shadow-lg transition-opacity dark:bg-slate-700 ${touched ? "opacity-100" : "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"}`}
+          className={`pointer-events-none absolute left-2 right-2 top-full z-20 mt-1 rounded-lg bg-slate-900 px-3 py-2 text-xs font-normal text-white shadow-lg transition-opacity dark:bg-slate-700 ${touched ? "opacity-100" : "opacity-0 group-hover:opacity-100 group-has-[:focus-visible]:opacity-100"}`}
         >
           {hint}
         </span>

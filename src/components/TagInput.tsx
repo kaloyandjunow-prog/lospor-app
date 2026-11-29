@@ -146,7 +146,9 @@ export function TagInput<T>({
       else if (freeText && query.trim()) addFreeText(query)
       return
     }
-    if (e.key === ",") {
+    // A comma right after a digit may be a decimal comma ("0,5 g"): it is typed, and the text decides once the next character
+    // comes (10.9.0). Any other comma ends the entry.
+    if (e.key === "," && !/\d$/.test(query)) {
       e.preventDefault()
       if (freeText && query.trim()) addFreeText(query)
       return
@@ -159,9 +161,11 @@ export function TagInput<T>({
   function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
     let q = e.target.value
     if (freeText && q.includes(",")) {
-      const parts = q.split(",")
-      addManyFreeText(parts.slice(0, -1))
-      q = (parts[parts.length - 1] ?? "").replace(/^\s+/, "")
+      const parts = splitFreeText(q)
+      if (parts.length > 1) {
+        addManyFreeText(parts.slice(0, -1))
+        q = (parts[parts.length - 1] ?? "").replace(/^\s+/, "")
+      }
     }
     setQuery(q)
     if (q.trim().length >= minSearchLength) {
@@ -290,4 +294,25 @@ export function TagInput<T>({
       {dropdown}
     </>
   )
+}
+
+/**
+ * Typed or pasted text cut into entries at its commas (10.9.0), except a decimal comma: one between two digits ("Аспирин 0,5 g"),
+ * or one right after a digit at the end of what is typed so far, which waits for the next character to tell.
+ */
+export function splitFreeText(text: string): string[] {
+  const parts: string[] = []
+  let current = ""
+  for (let index = 0; index < text.length; index++) {
+    const char = text[index]!
+    if (char === ",") {
+      const before = /\d/.test(text[index - 1] ?? "")
+      const after = text[index + 1]
+      const decimal = before && (after === undefined || /\d/.test(after))
+      if (!decimal) { parts.push(current); current = ""; continue }
+    }
+    current += char
+  }
+  parts.push(current)
+  return parts
 }

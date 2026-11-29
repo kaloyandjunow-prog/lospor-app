@@ -49,3 +49,14 @@ describe("the fasting hours (10.9.0)", () => {
     expect(values().pediatricFasting).toEqual([])
   })
 })
+
+describe("a fasting value off the wheel's half hours (10.9.0)", () => {
+  it("opens the wheel on the nearest half hour, never on 0", async () => {
+    const { onWheel } = await import("./PediatricFastingFields")
+    expect(onWheel(2.25)).toBe(2.5)
+    expect(onWheel(3.3)).toBe(3.5)
+    expect(onWheel(6)).toBe(6)
+    expect(onWheel(30)).toBe(24)
+    expect(onWheel(Number.NaN)).toBe(0)
+  })
+})

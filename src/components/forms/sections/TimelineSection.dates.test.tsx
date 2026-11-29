@@ -208,6 +208,16 @@ describe("the date beside the start and end of surgery", () => {
       expect(screen.getByTestId("intraop-end-duration").textContent).toContain("49 h 30 min")
     })
 
+    it("closes on a press of the button that opened it, as a real press does it (pointer down, then click), and stays closed", () => {
+      render(<Harness defaults={{}} onSave={() => {}} />)
+      const opener = screen.getByText("intraop.timeline.startCase")
+      fireEvent.click(opener)
+      expect(screen.getByTestId("intraop-start-popover")).toBeTruthy()
+      fireEvent.pointerDown(opener)
+      fireEvent.click(opener)
+      expect(screen.queryByTestId("intraop-start-popover")).toBeNull()
+    })
+
     it("has a close button on the card, for a touch screen with no Escape", () => {
       render(<Harness defaults={{}} onSave={() => {}} />)
       fireEvent.click(screen.getByText("intraop.timeline.startCase"))

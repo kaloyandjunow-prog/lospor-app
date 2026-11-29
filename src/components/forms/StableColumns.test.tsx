@@ -60,6 +60,24 @@ describe("StableColumns", () => {
     expect(ids("stable-columns-right")).toHaveLength(25)
   })
 
+  it("opens a group written as a fragment: its items are dealt out one by one, and its separators dropped (10.9.0)", () => {
+    render(
+      <StableColumns columns>
+        <div data-id="a" />
+        <>
+          <div data-id="b" />
+          <Separator />
+          <div data-id="c" />
+        </>
+        <>
+          <div data-id="d" />
+        </>
+      </StableColumns>,
+    )
+    expect(ids("stable-columns-left")).toEqual(["a", "b"])
+    expect(ids("stable-columns-right")).toEqual(["c", "d"])
+  })
+
   it("is a single list when it is not asked for columns", () => {
     render(<StableColumns columns={false}><div data-id="a" /><Separator /></StableColumns>)
     expect(screen.queryByTestId("stable-columns")).toBeNull()

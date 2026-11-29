@@ -18,6 +18,15 @@ import type { PreopData } from "@/components/forms/preopSchema"
 // Whole and half hours, 0 to 24: the wheel (10.9.0) instead of a number box, with the half hours the box allowed.
 const HOUR_STEPS = Array.from({ length: 49 }, (_, i) => i / 2)
 
+/**
+ * A value as one the wheel shows: the nearest half hour, 0 to 24 (10.9.0). A value saved off that grid (2.25 h, from the phone
+ * or an import) would otherwise open the wheel on its first row and become 0 h.
+ */
+export function onWheel(hours: number): number {
+  if (!Number.isFinite(hours)) return 0
+  return Math.min(24, Math.max(0, Math.round(hours * 2) / 2))
+}
+
 /** The hours of one fasting category: a button with the value that opens a floating card with the scrolling wheel. */
 function HoursWheel({ value, minimum, unit, setLabel, clearLabel, onChange, testId }: {
   value: number | null
@@ -29,16 +38,17 @@ function HoursWheel({ value, minimum, unit, setLabel, clearLabel, onChange, test
   testId: string
 }) {
   const [open, setOpen] = useState(false)
-  const [draft, setDraft] = useState(value ?? minimum)
+  const [draft, setDraft] = useState(onWheel(value ?? minimum))
   const close = useCallback(() => setOpen(false), [])
   return (
     <span className="relative flex items-center gap-2">
       <button
         type="button"
         data-testid={`${testId}-hours`}
+        data-popover-opener
         aria-haspopup="dialog"
         aria-expanded={open}
-        onClick={() => { if (!open) setDraft(value ?? minimum); setOpen(!open) }}
+        onClick={() => { if (!open) setDraft(onWheel(value ?? minimum)); setOpen(!open) }}
         className="h-11 min-w-24 rounded-lg border border-slate-300 bg-white px-3 text-left font-mono text-sm font-semibold tabular-nums text-slate-800 hover:border-blue-400 dark:border-[#3a3a3a] dark:bg-[#181818] dark:text-slate-100"
       >
         {value ?? <span className="font-normal text-slate-400">{minimum}</span>}

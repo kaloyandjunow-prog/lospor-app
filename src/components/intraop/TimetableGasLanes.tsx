@@ -1,6 +1,6 @@
 "use client"
 
-import { DragEndGhost, PlannedChangeMarker, PlannedStopMarker } from "./PlannedStopMarker"
+import { DragEndGhost, PlannedChangeMarker, PlannedStopMarker, plannedGripHere } from "./PlannedStopMarker"
 import { SaveMark } from "./SaveMark"
 import { TOUCH_GRIP } from "./touch-drag"
 import { segmentEventIds } from "@lospor/core/intraop-save-state"
@@ -160,12 +160,14 @@ export function AgentLane({
               const stopped = agents.find(a => a.stopped && a.endCol < ci)
               // After now a running agent runs on (Core runsOnAt, as the fluid and infusion lanes): a click in an empty cell
               // after its bar opens its menu, dated to that cell (Plan a stop, Plan a change), instead of the agent picker.
-              const runningOn = !seg && !stopped
+              // The running agent comes first (10.9.0): an agent stopped earlier on the lane must not take the click meant for the
+              // one that runs on now.
+              const runningOn = !seg
                 ? agents.find(a => runsOnAt(a, ci) || (!a.planned && !a.stopped && a.plannedStopCol === ci && ci > a.endCol)) ?? null
                 : null
               if (seg && openAgentMenu(seg.name, ci, rect)) return
-              if (!seg && stopped && openAgentMenu(stopped.name, ci, rect)) return
               if (runningOn && openAgentMenu(runningOn.name, ci, rect)) return
+              if (!seg && stopped && openAgentMenu(stopped.name, ci, rect)) return
               if (seg) openPickerForSeg(seg.startCol, seg, rect, ci)
               else if (!vacated) openPickerEmpty(ci, rect)
             }}
@@ -214,7 +216,7 @@ export function AgentLane({
                 </>
               )
             })()}
-            {showBarGrip(seg?.endCol ?? -1, isEnd, isDragPreview, colEnd) && style2 && seg && seg.plannedStopCol == null && (
+            {showBarGrip(seg?.endCol ?? -1, isEnd, isDragPreview, colEnd) && style2 && seg && !plannedGripHere(seg.plannedStopCol, colStart, colEnd) && (
               <div
                 draggable
                 onDragStart={e => { e.stopPropagation(); onGripDragStart(e, seg.startCol) }}

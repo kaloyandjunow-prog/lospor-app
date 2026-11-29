@@ -1,6 +1,6 @@
 "use client"
 
-import { Children, isValidElement, type ReactNode } from "react"
+import { Children, Fragment, cloneElement, isValidElement, type ReactElement, type ReactNode } from "react"
 import { Separator } from "@/components/ui/separator"
 
 /**
@@ -16,7 +16,7 @@ import { Separator } from "@/components/ui/separator"
  */
 export function StableColumns({ children, columns }: { children: ReactNode; columns: boolean }) {
   if (!columns) return <div className="space-y-3">{children}</div>
-  const items = Children.toArray(children).filter(child => !(isValidElement(child) && child.type === Separator))
+  const items = flatten(children).filter(child => !(isValidElement(child) && child.type === Separator))
   const half = Math.ceil(items.length / 2)
   return (
     <div className="grid grid-cols-1 gap-y-3 lg:grid-cols-2 lg:gap-x-10" data-testid="stable-columns">
@@ -24,4 +24,17 @@ export function StableColumns({ children, columns }: { children: ReactNode; colu
       <div className="min-w-0 space-y-3" data-testid="stable-columns-right">{items.slice(half)}</div>
     </div>
   )
+}
+
+/**
+ * The items, with fragments opened: a group written as <>...</> is several items, not one, and its separators are dropped too.
+ * Each keeps a key of its own, the fragment's path in front, so two groups never give two items the same key.
+ */
+function flatten(children: ReactNode, prefix = ""): ReactNode[] {
+  return Children.toArray(children).flatMap(child => {
+    if (!isValidElement(child)) return [child]
+    const key = `${prefix}${String(child.key ?? "")}`
+    if (child.type === Fragment) return flatten((child as ReactElement<{ children?: ReactNode }>).props.children, `${key}/`)
+    return [prefix ? cloneElement(child, { key }) : child]
+  })
 }

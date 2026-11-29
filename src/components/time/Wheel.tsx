@@ -33,12 +33,17 @@ export function Wheel({ values, value, onChange, format, label, testId }: {
   const index = Math.max(0, values.indexOf(value))
   const middle = Math.floor(REPEATS / 2) * count
 
+  // A scroll the wheel makes itself (a tapped value, back to the middle repeat) is not a choice: its scroll events are passed
+  // over until it reaches where it was sent, so a tap from 00 to 45 is one change and one tick, not 45 (10.9.0).
+  const ownScroll = useRef<{ top: number; until: number } | null>(null)
   const scrollTo = useCallback((position: number, smooth: boolean) => {
     const el = ref.current
     if (!el) return
     // Older engines (and jsdom) have no element scrollTo: set the position instead.
-    if (typeof el.scrollTo === "function") el.scrollTo({ top: position * ITEM_PX, behavior: smooth ? "smooth" : "auto" })
-    else el.scrollTop = position * ITEM_PX
+    if (typeof el.scrollTo === "function") {
+      ownScroll.current = { top: position * ITEM_PX, until: Date.now() + (smooth ? 800 : 150) }
+      el.scrollTo({ top: position * ITEM_PX, behavior: smooth ? "smooth" : "auto" })
+    } else el.scrollTop = position * ITEM_PX
   }, [])
 
   // Centre the chosen value in the middle repeat whenever it changes from outside.
@@ -47,6 +52,11 @@ export function Wheel({ values, value, onChange, format, label, testId }: {
   const onScroll = () => {
     const el = ref.current
     if (!el) return
+    const own = ownScroll.current
+    if (own) {
+      if (Math.abs(el.scrollTop - own.top) < 1 || Date.now() > own.until) ownScroll.current = null
+      if (Date.now() <= own.until) return
+    }
     moving.current = true
     // The value under the centre is the chosen one as the column moves, not after it stops: nothing to tap to confirm.
     const position = Math.round(el.scrollTop / ITEM_PX)

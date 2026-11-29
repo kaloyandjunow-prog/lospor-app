@@ -2,7 +2,7 @@
 
 import { runsOnAt } from "@lospor/core/intraop-summary"
 import { TOUCH_GRIP } from "./touch-drag"
-import { DragEndGhost, PlannedChangeMarker, PlannedStopMarker } from "./PlannedStopMarker"
+import { DragEndGhost, PlannedChangeMarker, PlannedStopMarker, plannedGripHere } from "./PlannedStopMarker"
 import { useTciLanePredictions } from "./TciLaneOverlay"
 import { SaveMark } from "./SaveMark"
 import { segmentEventIds } from "@lospor/core/intraop-save-state"
@@ -305,7 +305,7 @@ export function InfusionLane({
                     <span className="text-white text-xs font-bold select-none">|</span>
                   </div>
                 )}
-                {isActualEnd && !isRowExit && seg.plannedStopCol == null && (
+                {isActualEnd && !isRowExit && !plannedGripHere(seg.plannedStopCol, colStart, colEnd) && (
                   <div
                     draggable
                     onDragStart={e => { e.stopPropagation(); dragActions.infusionExtendStart(seg.id, "right") }}

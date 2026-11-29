@@ -1,6 +1,6 @@
 "use client"
 
-import { DragEndGhost, PlannedChangeMarker, PlannedStopMarker } from "./PlannedStopMarker"
+import { DragEndGhost, PlannedChangeMarker, PlannedStopMarker, plannedGripHere } from "./PlannedStopMarker"
 import { SaveMark } from "./SaveMark"
 import { TOUCH_GRIP } from "./touch-drag"
 import { useTimetableMenu } from "./TimetableMenuHost"
@@ -261,7 +261,7 @@ export function FluidLane({
               </>
             )}
             {/* With a planned stop the handle is on the dashed line where it falls, not on the bar at now. */}
-            {showBarGrip(seg?.endCol ?? -1, isActualEnd, isDragPreview, colEnd) && !isRowExit && seg && seg.plannedStopCol == null && (
+            {showBarGrip(seg?.endCol ?? -1, isActualEnd, isDragPreview, colEnd) && !isRowExit && seg && !plannedGripHere(seg.plannedStopCol, colStart, colEnd) && (
               <div
                 draggable
                 onDragStart={e => { e.stopPropagation(); e.dataTransfer.setData("ext-fluid", seg.id); dragActions.fluidExtendStart(seg.id) }}

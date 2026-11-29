@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect, useMemo, useCallback } from "react"
+import { useState, useEffect, useMemo, useCallback, useRef } from "react"
 import { preopFocusTab, preopSectionForErrors, scrollToReadiness, useScrollToReadiness } from "@/lib/readiness-focus"
 import { usePreopAutosave } from "@/lib/use-preop-autosave"
 import { missingPreopFields, stillMissingPreopFields } from "@/lib/preop-validation"
@@ -343,11 +343,16 @@ export function PreopForm({ defaultValues, onSubmit, onAutoSave, layoutMode = "s
     { value: "plan",    label: t("preop.tabs.plan")    },
   ]
 
-  // A field marked red goes back to normal as soon as it is filled (10.9.0), not only when the whole form is submitted again.
+  // A field marked red because it was missing goes back to normal as soon as it is filled (10.9.0), not only when the whole
+  // form is submitted again. One marked red because its value is invalid (a systolic of 4000) stays red until the next
+  // submit: being filled in is not what it lacks.
+  const invalidFieldsRef = useRef<Set<string>>(new Set())
   useEffect(() => {
     if (fieldErrors.size === 0) return
     const subscription = watch(values => {
-      const still = stillMissingPreopFields(fieldErrors, values as PreopData, vitalsUTO, airwayUTO, vitalsRequired)
+      const missing = new Set([...fieldErrors].filter(key => !invalidFieldsRef.current.has(key)))
+      const still = stillMissingPreopFields(missing, values as PreopData, vitalsUTO, airwayUTO, vitalsRequired)
+      for (const key of fieldErrors) if (invalidFieldsRef.current.has(key)) still.add(key)
       setFieldErrors(previous => still.size === previous.size ? previous : still)
     })
     return () => subscription.unsubscribe()
@@ -366,6 +371,9 @@ export function PreopForm({ defaultValues, onSubmit, onAutoSave, layoutMode = "s
 
   /** Highlights the given (abstracted) field keys and jumps to wherever the first one lives. */
   function reportFieldErrorsAndJump(errs: string[]) {
+    // Which of these are missing, and which are filled but invalid: only the missing ones clear as they are filled.
+    const missingNow = new Set(missingPreopFields(getValues() as PreopData, vitalsUTO, airwayUTO, vitalsRequired))
+    invalidFieldsRef.current = new Set(errs.filter(key => !missingNow.has(key)))
     setFieldErrors(new Set(errs))
     // The same map a readiness "Go to" uses, so the two cannot disagree (1.5.0).
     const section = preopSectionForErrors(errs)

@@ -1352,7 +1352,8 @@ export function IntraopTimetable({
     timeOf: iso => (attention?.timeZone ? localTimeOf(new Date(iso), attention.timeZone) : null) ?? new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
     instantOf: hhmm => {
       const clock = clockTimeFromHhmm(hhmm)
-      const zone = attention?.timeZone
+      // The case's zone, or the hospital's (or this device's) for an older case that has none (10.9.0).
+      const zone = clinicalTimeZone(attention?.timeZone)
       if (!clock || !zone) return null
       return instantWithinCase(clock, { timeZone: zone, startedAt: startedAt ? new Date(startedAt) : null, endedAt: endedAt ? new Date(endedAt) : null, now: serverNow() })?.toISOString() ?? null
     },

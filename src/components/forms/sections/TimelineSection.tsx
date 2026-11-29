@@ -67,7 +67,7 @@ export function TimelineSection({
   const closePopover = useCallback(() => { setPopover(null); setAskedForEnd(false) }, [])
   const wheelCopy = TIMETABLE_MENU_COPY[locale === "bg" ? "bg" : "en"].wheel
   const openPopover = (which: "start" | "end", initial: string) => {
-    if (popover === which) { setPopover(null); return }
+    if (popover === which) { closePopover(); return }
     setWheel(clockTimeFromHhmm(initial) ?? { hour: 0, minute: 0 })
     setPopover(which)
   }
@@ -246,7 +246,7 @@ export function TimelineSection({
                 : <></>
             )} />
             {!watch("startTime") && !watch("endTime") && (
-              <button type="button"
+              <button type="button" data-popover-opener
                 onClick={() => openPopover("start", nowHHMM(caseZone()))}
                 className="text-xs font-semibold px-3 py-1.5 rounded-full border-2 border-blue-400 text-blue-500 hover:bg-blue-500 hover:text-white transition-colors whitespace-nowrap">
                 {t("intraop.timeline.startCase")}
@@ -291,13 +291,13 @@ export function TimelineSection({
               testId="intraop-end-day"
             /> : null}
             {watch("endTime") ? (
-              <button type="button" data-testid="intraop-end-time" onClick={() => openPopover("end", watch("endTime") ?? nowHHMM(caseZone()))}
+              <button type="button" data-popover-opener data-testid="intraop-end-time" onClick={() => openPopover("end", watch("endTime") ?? nowHHMM(caseZone()))}
                 className="text-xs font-semibold px-3 py-1.5 rounded-full border-2 border-red-500 bg-red-500 text-white hover:bg-red-600 whitespace-nowrap font-mono transition-colors">
                 {t("intraop.timeline.endCase")} · {watch("endTime")}
               </button>
             ) : null}
             {!watch("endTime") && (
-              <button type="button"
+              <button type="button" data-popover-opener
                 onClick={() => openPopover("end", nowHHMM(caseZone()))}
                 className="text-xs font-semibold px-3 py-1.5 rounded-full border-2 border-red-400 text-red-500 hover:bg-red-500 hover:text-white transition-colors whitespace-nowrap">
                 {t("intraop.timeline.endCase")}

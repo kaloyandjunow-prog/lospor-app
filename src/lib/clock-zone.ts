@@ -20,22 +20,40 @@ function remember(zone: string | null): void {
 
 let started = false
 
+// Whether the deployment has answered in this session; until it has, every start asks again (10.9.0).
+let answered = false
+let inFlight: Promise<void> | null = null
+let listening = false
+
 export function initClockZone(fetcher: () => Promise<Response> = () => fetch("/api/capabilities", { cache: "no-store", credentials: "same-origin" })): Promise<void> {
-  if (started) return Promise.resolve()
-  started = true
-  setDeploymentClockZone(remembered())
-  return fetcher()
+  if (answered) return Promise.resolve()
+  if (inFlight) return inFlight
+  if (!started) {
+    started = true
+    setDeploymentClockZone(remembered())
+    // A first answer missed (the API briefly unreachable) is asked for again when the network comes back.
+    if (!listening && typeof window !== "undefined") {
+      listening = true
+      window.addEventListener("online", () => { void initClockZone(fetcher) })
+    }
+  }
+  inFlight = fetcher()
     .then(async response => {
       if (!response.ok) return
       const zone = parseClockZone(await response.json().catch(() => null))
       setDeploymentClockZone(zone)
       remember(zone)
+      answered = true
     })
-    .catch(() => { /* offline: the remembered zone stands */ })
+    .catch(() => { /* offline: the remembered zone stands, and the next call asks again */ })
+    .finally(() => { inFlight = null })
+  return inFlight
 }
 
 /** For tests. */
 export function resetClockZoneForTests(): void {
   started = false
+  answered = false
+  inFlight = null
   setDeploymentClockZone(null)
 }
