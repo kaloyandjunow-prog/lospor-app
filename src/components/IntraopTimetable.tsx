@@ -43,6 +43,7 @@ import { TimetableVitalsRows } from "@/components/intraop/TimetableVitalsRows"
 import { TimetableTimeHeader } from "@/components/intraop/TimetableTimeHeader"
 import { useTimetableDrag } from "@/components/intraop/use-timetable-drag"
 import { agentExtendDragHandlers } from "@/components/intraop/agent-extend-drag"
+import { agentLanes } from "@/components/intraop/agent-lanes"
 import { useTouchDrag } from "@/components/intraop/touch-drag"
 import { DosingFlyout } from "@/components/intraop/DosingFlyout"
 import { flyoutInfusion } from "@/components/intraop/flyout-infusion"
@@ -73,7 +74,7 @@ import { JetPopover } from "@/components/intraop/JetPopover"
 import { changeJet, DEFAULT_JET_SETTINGS, jetSegmentAt, jetSettingsAtColumn, startJet, stopJet } from "@/components/intraop/jet-lane"
 import { DEEPEN_INFUSIONS, suggestionFluidFor, suggestionFluidPrefill, suggestionPrefill } from "@/components/intraop/suggestion-prefill"
 import { TimetableLabsLane } from "@/components/intraop/TimetableLabsLane"
-import type { AgentSegment, GasSettingsSegment, TimetableData } from "@/types/timetable"
+import type { GasSettingsSegment, TimetableData } from "@/types/timetable"
 import { FluidRateDialog } from "@/components/intraop/FluidRateDialog"
 import {
   MedicationPickerPortals,
@@ -895,17 +896,9 @@ export function IntraopTimetable({
   } = useAgentHandlers(data, onChange, dataRef, onChangeRef, nowCol, (running, proceed) => setAgentSwitch({ names: running.map(agent => agent.name).join(", "), proceed }))
 
 
-  // One lane per volatile agent: several may run at once (1.4.9). A last,
-  // empty lane is always there to start another.
-  const agentTracks = useMemo(() => {
-    const base = t("intraop.timetable.inhAgent")
-    const names = [...new Set(agents.map(agent => agent.name))]
-    const empty = { key: "agent-new", label: names.length > 0 ? `+ ${base}` : base, agents: [] as AgentSegment[] }
-    return [
-      ...names.map(name => ({ key: `agent-${name}`, label: displayAgentName(name), agents: agents.filter(agent => agent.name === name) })),
-      empty,
-    ]
-  }, [agents, displayAgentName, t])
+  // One lane per volatile agent: several may run at once (1.4.9). The empty lane to start one is there only while there is none
+  // (10.9.1); a second agent is started from the first one's menu.
+  const agentTracks = useMemo(() => agentLanes(agents, displayAgentName, t("intraop.timetable.inhAgent")), [agents, displayAgentName, t])
 
   // ── Gas settings (FGF / carrier gas / FiO2) ──────────────────────────────────
   const {
@@ -1423,6 +1416,7 @@ export function IntraopTimetable({
       else { const seg = (data.fluids ?? []).find(item => item.id === key); if (seg) setFluidRateDialog({ id: seg.id, rate: String(seg.rate ?? ""), rect, col }) }
     },
     changeSyringe: ({ key, col, rect }) => { const seg = (data.infusions ?? []).find(item => item.id === key); if (seg) setInfMenu({ segId: seg.id, name: seg.name, color: seg.color, rect, stopped: !!seg.stopped, fromPillCol: col }) },
+    secondAgent: ({ col, rect }) => openPickerEmpty(col, rect),
     switchAgent: ({ key, col, rect }) => { const seg = segAt(agents.filter(item => item.name === key), col); if (seg) openPickerForSeg(seg.startCol, seg, rect, col) },
     stopWithData: ({ kind, key, rect }, finish) => {
       if (kind === "infusion") { const seg = (data.infusions ?? []).find(item => item.id === key); const pump = tciPumpTotal(seg, () => {}); if (!seg || !pump) return false; setTciStop({ name: displayInfusionName(seg.name), amountUnit: pump.amountUnit, finish }); return true }

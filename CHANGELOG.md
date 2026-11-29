@@ -1,9 +1,30 @@
 # Changelog - LOSPOR Web App
 
-## [10.9.0] - 2026-11-29
+## [10.9.1] - 2026-11-30
 
-Released with Core and API 10.9.0. Times inside a case, a case charted afterwards, and a round of small things found in a review of
-the screens one by one.
+Released with Core and API 10.9.1. Core and the PWA were published as 10.9.0; the web app ships the 10.9.0 work (below) for the first time
+here. New in 10.9.1: resuming what was stopped, one agent row, and the agent's new name.
+
+### Added in 10.9.1
+
+- **Resume, for everything that continues** (agents, gas, jet, infusions, fluids): the menu of a stopped item has "Resume from now" (a new
+  start at the clicked cell) and "Resume from the stop" (the stop taken away, so it runs on as if it had not stopped). A bag starts again
+  with what was left in it; a rate at the same rate. A click in an empty cell after a stopped infusion opens its menu, as it does for a
+  bag and an agent.
+- **One row per agent**: the empty agent row is there only while no agent is started. A running agent's menu has "Start a second
+  agent", which opens the agent picker at that cell. A stopped agent keeps its row, with its cells empty.
+- **The agent is called "Инхалационен анестетик"** ("Инх. анестетик" where it is tight) in Bulgarian; "Inhalational Agent" in English.
+
+### Changed in 10.9.1
+
+- Resume's words: "Възобнови от сега" / "Възобнови от момента на спиране" (was "Продължи").
+
+### Tests in 10.9.1
+
+- The menu host for every kind (resume, resume from the stop, the bag, the rate, a second agent), the agent lanes, the infusion lane's
+  click after a stop; browser specs for both resumes and for a second agent.
+
+### 10.9.0 (first published here)
 
 ### Added
 

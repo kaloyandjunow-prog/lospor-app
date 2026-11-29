@@ -16,6 +16,7 @@ const NO_LANE_DIALOGS: LaneDialogs = {
   changeDose: () => {},
   changeSyringe: () => {},
   switchAgent: () => {},
+  secondAgent: () => {},
   stopWithData: () => false,
   editPoint: () => false,
   repeatDose: () => {},

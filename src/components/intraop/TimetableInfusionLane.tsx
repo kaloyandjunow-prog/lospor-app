@@ -198,6 +198,11 @@ export function InfusionLane({
             style={{ width: colW, minWidth: colW }}
             className="relative border-l border-slate-100 dark:border-[#2a2a2a]"
             {...ttCell(ci, seg ? { kind: "infusion", key: seg.id, col: ci } : null)}
+            onClick={e => {
+              // After a stopped infusion, its menu: Resume from now, or from the stop (10.9.1), as for a bag or an agent.
+              const stoppedSeg = !seg ? segments.find(s => s.stopped && s.endCol < ci) ?? null : null
+              if (stoppedSeg) openMenu({ segId: stoppedSeg.id, name: stoppedSeg.name, color, rect: e.currentTarget.getBoundingClientRect(), stopped: true, fromPillCol: ci })
+            }}
             onDragOver={e => {
               if (extendingInf) {
                 e.preventDefault(); e.stopPropagation()
