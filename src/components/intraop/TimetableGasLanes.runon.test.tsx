@@ -42,10 +42,11 @@ describe("an empty cell after a running agent, on the web (10.9.0)", () => {
     expect(openPickerEmpty).not.toHaveBeenCalled()
   })
 
-  it("does not take the cell after a stopped agent for a running one: that one has its own menu", () => {
-    const { cells } = lane({ stopped: true })
+  it("adds an agent from an empty cell after a stopped one: the stopped agent's menu opens from its own bar (10.9.0)", () => {
+    const { cells, openPickerEmpty } = lane({ stopped: true })
     fireEvent.click(cells()[4]!)
-    expect(openContinuous).toHaveBeenCalledWith(expect.objectContaining({ kind: "agent", key: "Sevoflurane", col: 4 }))
+    expect(openContinuous).not.toHaveBeenCalled()
+    expect(openPickerEmpty).toHaveBeenCalled()
   })
 
   it("falls back to the picker when the cell is past the planned stop", () => {

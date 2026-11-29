@@ -7,6 +7,14 @@ the screens one by one.
 
 ### Added
 
+- **Who is on a case, on the dashboard row**: the doctor the case belongs to, then its anaesthesia nurses ("сестра"/"сестри"
+  and their names), under the diagnosis. The names come with the case list the API already sends.
+- **A time typed on the wheels**: the box above the time wheel is gone. With the wheel open, digits typed on a keyboard turn
+  it (2243 sets 22:43), Backspace takes the last digit back, and a pause starts a new time. A finger or the mouse turns it as
+  before.
+- **A second agent from the agent lane**: a click on the lane anywhere but a running agent's bar opens the agent picker, which
+  asks whether to switch or run both. A stopped agent's menu opens from its own bar, no longer from the empty cells after it.
+
 - **Start and end of the case are two chips, with no labels and no time picker beside them.** A chip opens one floating card with the
   24-hour wheel (it takes no room in the page and does not clip at the section's edge); the end card also shows the case's duration.
   The card closes with Escape, a press outside, and now a × for a touch screen.

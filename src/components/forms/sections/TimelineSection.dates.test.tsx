@@ -6,6 +6,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { IntraopFormFields } from "@/components/forms/IntraopForm"
 import { TimelineSection } from "./TimelineSection"
 
+// 10.9.0: a time is typed on the wheels with the keyboard; there is no box to type in.
+function typeTime(digits: string, within: { getByTestId: (id: string) => HTMLElement } = screen) {
+  const wheel = within.getByTestId("time-wheel")
+  for (const key of String(digits).replace(/D/g, "")) fireEvent.keyDown(wheel, { key })
+}
+
+
 const SOFIA = "Europe/Sofia"
 
 // 10.9.0: the end time is a chip that opens the floating card with the 24-hour wheel; this sets its minute, keeping its hour.
@@ -13,13 +20,13 @@ function setEndMinute(minute: string) {
   const end = screen.getByTestId("intraop-end-time")
   const hour = ((end.textContent ?? "").match(/\d{2}:\d{2}/)?.[0] ?? "").slice(0, 2)
   act(() => { fireEvent.click(end) })
-  act(() => { fireEvent.change(screen.getByTestId("time-wheel-typed"), { target: { value: `${hour}${minute}` } }) })
+  act(() => { typeTime(`${hour}${minute}`) })
   act(() => { fireEvent.click(screen.getByTestId("intraop-end-confirm")) })
 }
 // The start is set from the card the Start case button opens: the wheel, typed, and Confirm.
 function startAt(digits: string) {
   fireEvent.click(screen.getByText("intraop.timeline.startCase"))
-  fireEvent.change(screen.getByTestId("time-wheel-typed"), { target: { value: digits } })
+  typeTime(digits)
   fireEvent.click(screen.getByTestId("intraop-start-confirm"))
 }
 // 16 Oct 2026, 10:00 in Sofia.
@@ -82,7 +89,7 @@ describe("the date beside the start and end of surgery", () => {
     expect(stepper.textContent).toContain("Wed 14.10")
     // The stepper stops at today.
     expect((stepper.querySelectorAll("button")[1] as HTMLButtonElement).disabled).toBe(false)
-    fireEvent.change(screen.getByTestId("time-wheel-typed"), { target: { value: "0830" } })
+    typeTime("0830")
     fireEvent.click(screen.getByTestId("intraop-start-confirm"))
     expect(saves.at(-1)!.startedAt).toBe("2026-10-14T05:30:00.000Z")
     expect(saves.at(-1)!.monthYear).toBe("2026-10")
@@ -153,7 +160,7 @@ describe("the date beside the start and end of surgery", () => {
       expect(screen.getByTestId("intraop-end-popover")).toBeTruthy()
       expect(screen.getByTestId("intraop-end-asked")).toBeTruthy()
       // The wheel opens on the start time, so the length is nothing yet; typing an end gives it.
-      act(() => { fireEvent.change(screen.getByTestId("time-wheel-typed"), { target: { value: "2045" } }) })
+      act(() => { typeTime("2045") })
       expect(screen.getByTestId("intraop-end-duration").textContent).toContain("2 h 45 min")
     })
 
@@ -161,7 +168,7 @@ describe("the date beside the start and end of surgery", () => {
       render(<Harness defaults={{}} onSave={() => {}} />)
       startAt("1800")
       expect((screen.getByTestId("intraop-end-confirm") as HTMLButtonElement).disabled).toBe(true)
-      act(() => { fireEvent.change(screen.getByTestId("time-wheel-typed"), { target: { value: "2045" } }) })
+      act(() => { typeTime("2045") })
       expect((screen.getByTestId("intraop-end-confirm") as HTMLButtonElement).disabled).toBe(false)
     })
 
@@ -212,7 +219,7 @@ describe("the date beside the start and end of surgery", () => {
       // Start 14 Oct 08:00, end 16 Oct 09:00 (Sofia): reopening the end card on 09:30 is 49 h 30 min, not 1 h 30 min.
       render(<Harness defaults={{ startTime: "08:00", startedAt: "2026-10-14T05:00:00.000Z", endTime: "09:00", endedAt: "2026-10-16T06:00:00.000Z" } as never} onSave={() => {}} />)
       act(() => { fireEvent.click(screen.getByTestId("intraop-end-time")) })
-      act(() => { fireEvent.change(screen.getByTestId("time-wheel-typed"), { target: { value: "0930" } }) })
+      act(() => { typeTime("0930") })
       expect(screen.getByTestId("intraop-end-duration").textContent).toContain("49 h 30 min")
     })
 
@@ -237,7 +244,7 @@ describe("the date beside the start and end of surgery", () => {
       const saves: Record<string, unknown>[] = []
       render(<Harness defaults={{ startTime: "09:00", startedAt: "2026-10-16T06:00:00.000Z" } as never} onSave={data => saves.push(data)} />)
       fireEvent.click(screen.getByText("intraop.timeline.endCase"))
-      fireEvent.change(screen.getByTestId("time-wheel-typed"), { target: { value: "1500" } })
+      typeTime("1500")
       fireEvent.click(screen.getByTestId("intraop-end-confirm"))
       expect(saves.at(-1)).toMatchObject({ endTime: "15:00" })
     })
@@ -247,7 +254,7 @@ describe("the date beside the start and end of surgery", () => {
       render(<Harness defaults={{ startTime: "09:00", startedAt: "2026-10-16T06:00:00.000Z" } as never} onSave={data => saves.push(data)} />)
       fireEvent.click(screen.getByText("intraop.timeline.endCase"))
       expect(screen.getByTestId("intraop-end-popover").className).toContain("absolute")
-      fireEvent.change(screen.getByTestId("time-wheel-typed"), { target: { value: "0945" } })
+      typeTime("0945")
       fireEvent.click(screen.getByTestId("intraop-end-confirm"))
       expect(saves.at(-1)).toMatchObject({ endTime: "09:45" })
       expect(screen.getByTestId("intraop-end-time").textContent).toContain("09:45")

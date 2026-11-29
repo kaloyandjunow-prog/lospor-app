@@ -7,6 +7,13 @@ vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key, useLo
 
 import { VascularSmart } from "./VascularSmart"
 
+// 10.9.0: a time is typed on the wheels with the keyboard; there is no box to type in.
+function typeTime(digits: string, within: { getByTestId: (id: string) => HTMLElement } = screen) {
+  const wheel = within.getByTestId("time-wheel")
+  for (const key of String(digits).replace(/D/g, "")) fireEvent.keyDown(wheel, { key })
+}
+
+
 const START = "2026-11-02T09:30:00.000Z"
 const NOW = "2026-11-02T09:55:00.000Z"
 
@@ -137,7 +144,7 @@ describe("Smart selection, the Vascular access tab (10.2.0)", () => {
     const pickTime = (digits: string) => {
       fireEvent.click(screen.getByTestId("vascular-smart-card-PERIPHERAL"))
       fireEvent.click(screen.getByTestId("vascular-smart-time-pick"))
-      fireEvent.change(screen.getByTestId("time-wheel-typed"), { target: { value: digits } })
+      typeTime(digits)
     }
 
     it("uses the 24-hour wheel, never the browser time field", () => {

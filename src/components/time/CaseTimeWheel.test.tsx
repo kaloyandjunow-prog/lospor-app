@@ -3,6 +3,13 @@ import { fireEvent, render, screen } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
 import { CaseTimeWheel } from "./CaseTimeWheel"
 
+// 10.9.0: a time is typed on the wheels with the keyboard; there is no box to type in.
+function typeTime(digits: string, within: { getByTestId: (id: string) => HTMLElement } = screen) {
+  const wheel = within.getByTestId("time-wheel")
+  for (const key of String(digits).replace(/D/g, "")) fireEvent.keyDown(wheel, { key })
+}
+
+
 vi.mock("next-intl", () => ({ useLocale: () => "en" }))
 
 describe("CaseTimeWheel", () => {
@@ -11,7 +18,7 @@ describe("CaseTimeWheel", () => {
     const { container } = render(<CaseTimeWheel value="23:55" onChange={onChange} outside={false} />)
     expect(container.querySelector("input[type=time]")).toBeNull()
     expect(container.querySelector("input[type=datetime-local]")).toBeNull()
-    fireEvent.change(screen.getByTestId("time-wheel-typed"), { target: { value: "0005" } })
+    typeTime("0005")
     expect(onChange).toHaveBeenCalledWith("00:05")
     expect(screen.queryByTestId("case-time-wheel-outside")).toBeNull()
   })

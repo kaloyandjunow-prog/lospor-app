@@ -157,7 +157,6 @@ export function AgentLane({
             onDrop={e => onCellDrop(e, ci)}
             onClick={e => {
               const rect = (e.currentTarget as HTMLElement).getBoundingClientRect()
-              const stopped = agents.find(a => a.stopped && a.endCol < ci)
               // After now a running agent runs on (Core runsOnAt, as the fluid and infusion lanes): a click in an empty cell
               // after its bar opens its menu, dated to that cell (Plan a stop, Plan a change), instead of the agent picker.
               // The running agent comes first (10.9.0): an agent stopped earlier on the lane must not take the click meant for the
@@ -167,7 +166,9 @@ export function AgentLane({
                 : null
               if (seg && openAgentMenu(seg.name, ci, rect)) return
               if (runningOn && openAgentMenu(runningOn.name, ci, rect)) return
-              if (!seg && stopped && openAgentMenu(stopped.name, ci, rect)) return
+              // Anywhere else on the lane -- not on a running agent's bar -- a click adds an agent (10.9.0): a second one beside
+              // the one that runs (the picker asks whether to switch or run both), or a new one after one was stopped. A stopped
+              // agent's own menu opens from its bar.
               if (seg) openPickerForSeg(seg.startCol, seg, rect, ci)
               else if (!vacated) openPickerEmpty(ci, rect)
             }}
