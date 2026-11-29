@@ -3,6 +3,7 @@
 import { useEffect } from "react"
 import { usePathname } from "next/navigation"
 import { installFieldCentring } from "@/lib/centre-field"
+import { initClockZone } from "@/lib/clock-zone"
 
 /**
  * Two rules for the whole web app (10.8.0).
@@ -31,6 +32,8 @@ export function GlobalInteractionGuards() {
   }, [pathname])
 
   useEffect(() => installFieldCentring(), [])
+  // The deployment's clinical time zone, read once at start (10.9.0): a new case is started in the hospital's zone.
+  useEffect(() => { void initClockZone() }, [])
 
   return null
 }

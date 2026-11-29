@@ -1,4 +1,5 @@
 "use client"
+import { clinicalTimeZone } from "@lospor/core/clinical-zone"
 import { useCallback, useEffect, useState } from "react"
 import { useLocale } from "next-intl"
 import { Controller, type Control, type UseFormWatch, type UseFormSetValue, type UseFormGetValues } from "react-hook-form"
@@ -21,11 +22,9 @@ import {
   endInstantForWallClock,
   formatDateKeyShort,
   instantFromDateKey,
-  isValidTimeZone,
   localDateKey,
   localTimeOf,
   monthYearOf,
-  resolvedTimeZone,
   shiftDateKey,
   startInstantForWallClock,
 } from "@/lib/intraop-time"
@@ -92,7 +91,8 @@ export function TimelineSection({
 
   function caseZone(): string | null {
     const saved = getValues("timezone")
-    return isValidTimeZone(saved) ? saved : resolvedTimeZone()
+    // The case's own zone; a new case is started in the hospital's zone where the deployment declares one (10.9.0).
+    return clinicalTimeZone(saved)
   }
 
   function saveFormNow(overrides: Partial<IntraopFormFields>) {

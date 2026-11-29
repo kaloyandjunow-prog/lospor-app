@@ -42,6 +42,8 @@ the screens one by one.
 
 ### Fixed
 
+- **A new case starts in the hospital's time zone** where the deployment declares one (Hospital), read once at start and kept in
+  the browser for a start without a network; a case keeps the zone it was started in; serverless is unchanged.
 - **Now comes from the server clock, in the case zone**, not this computer's: Start now, End now, the time the start and end cards
   open on, a 12-hour-back start, fluid starts and ends, the totals and the pending-close countdown. A computer with a wrong clock
   no longer moves the case.

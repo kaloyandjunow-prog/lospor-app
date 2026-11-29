@@ -1,6 +1,7 @@
 import { INTRAOP_COLUMN_MINUTES } from "@lospor/core/intraop-engine"
+import { clinicalTimeZone } from "@lospor/core/clinical-zone"
 import { serverNow } from "@/lib/intraop-clock"
-import { buildIntraopEndTiming, isValidTimeZone, resolvedTimeZone } from "@/lib/intraop-time"
+import { buildIntraopEndTiming } from "@/lib/intraop-time"
 
 /**
  * Turning the intraoperative timetable into the payload the API stores.
@@ -136,7 +137,7 @@ export function intraopEndCaseValues(now: Date, savedZone: string | null | undef
   timezone: string | null
   endTimeNextDay: boolean
 } {
-  const zone = isValidTimeZone(savedZone) ? savedZone : resolvedTimeZone()
+  const zone = clinicalTimeZone(savedZone)
   const timing = zone ? buildIntraopEndTiming(now, zone) : null
   const [sh, sm] = (startTime || "00:00").split(":").map(Number)
   const endTime = timing?.endTime ?? `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`
