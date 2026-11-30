@@ -1,5 +1,15 @@
 # Changelog - LOSPOR Web App
 
+## [10.9.2] - 2026-11-30
+
+A patch, released with the PWA 10.9.2; Core and API stay 10.9.1.
+
+### Fixed
+
+- **Continue to intraop works after a COLDS answer is set back to "Choose".** The card stored an empty text the form does not accept,
+  so Continue failed on an error that was shown nowhere and scrolled to the risk scores with nothing marked. "Choose" now clears the
+  answer, as every other drop-down does.
+
 ## [10.9.1] - 2026-11-30
 
 Released with Core and API 10.9.1. Core and the PWA were published as 10.9.0; the web app ships the 10.9.0 work (below) for the first time

@@ -45,8 +45,11 @@ export function PediatricColdsCard({ control, setValue }: {
     coldsSurgery,
   }
 
+  // Back to "Choose" is no answer (undefined), never "": the schema allows only the
+  // listed values, and an "" failed the form with an error this card does not show,
+  // so Continue scrolled to the risk scores with nothing marked (10.9.2).
   function setColds(field: ColdsField, value: string) {
-    setValue(field, value as never, { shouldDirty: true })
+    setValue(field, (value === "" ? undefined : value) as never, { shouldDirty: true, shouldValidate: true })
   }
 
   return (
