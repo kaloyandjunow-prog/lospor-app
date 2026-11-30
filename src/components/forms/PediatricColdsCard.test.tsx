@@ -33,13 +33,18 @@ describe("the COLDS card (10.9.0)", () => {
     expect(screen.getByTestId("colds-applicable").getAttribute("aria-checked")).toBe("true")
   })
 
-  it("going back to Choose clears the answer instead of leaving a value the form refuses", () => {
+  it("answers with pills: a tap chooses, a tap on the chosen one clears it to no answer, never to a value the form refuses", () => {
     render(<Harness />)
     fireEvent.click(screen.getByTestId("colds-applicable"))
-    const onset = screen.getAllByRole("combobox")[1] as HTMLSelectElement
-    fireEvent.change(onset, { target: { value: "TWO_TO_4_WEEKS" } })
+    expect(document.querySelector("select")).toBeNull()
+    expect(screen.getByTestId("colds-coldsOnset").getAttribute("role")).toBe("radiogroup")
+    const twoToFour = screen.getByTestId("colds-coldsOnset-TWO_TO_4_WEEKS")
+    fireEvent.click(twoToFour)
     expect(onsetValue()).toBe("TWO_TO_4_WEEKS")
-    fireEvent.change(onset, { target: { value: "" } })
+    expect(screen.getByTestId("colds-coldsOnset-TWO_TO_4_WEEKS").getAttribute("aria-checked")).toBe("true")
+    fireEvent.click(screen.getByTestId("colds-coldsOnset-LESS_THAN_2_WEEKS"))
+    expect(onsetValue()).toBe("LESS_THAN_2_WEEKS")
+    fireEvent.click(screen.getByTestId("colds-coldsOnset-LESS_THAN_2_WEEKS"))
     expect(onsetValue()).toBeUndefined()
     expect(preopSchema.shape.coldsOnset.safeParse(onsetValue()).success).toBe(true)
     // What the card used to write: the schema refuses it, which blocked Continue.
