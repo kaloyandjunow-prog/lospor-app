@@ -88,6 +88,24 @@ describe("a field going to the middle above the keyboard (10.9.0)", () => {
     expect(groupTop - box.scrollTop).toBe(8)
   })
 
+  it("counts results drawn elsewhere on the page (a portal) as part of the search box", () => {
+    const group = document.createElement("div")
+    group.setAttribute("data-search-field", "true")
+    group.setAttribute("data-search-results", "results-portal")
+    box.removeChild(field)
+    group.appendChild(field)
+    box.appendChild(group)
+    const portal = document.createElement("div")
+    portal.id = "results-portal"
+    document.body.appendChild(portal)
+    layout(box, field, { content: 2000, client: 800, fieldTop: 1000 })
+    group.getBoundingClientRect = () => ({ top: 1000 - box.scrollTop, height: 60, bottom: 0, left: 0, right: 0, width: 100, x: 0, y: 0, toJSON: () => ({}) }) as DOMRect
+    // The list ends 300 px under the top of the box: box and list together are 300 px, placed at (400 - 300) / 2.
+    portal.getBoundingClientRect = () => ({ top: 0, height: 0, bottom: 1000 + 300 - box.scrollTop, left: 0, right: 0, width: 100, x: 0, y: 0, toJSON: () => ({}) }) as DOMRect
+    centreField(field)
+    expect(1000 - box.scrollTop).toBe((400 - 300) / 2)
+  })
+
   it("does nothing with a mouse and a full-size viewport, nor for a field marked data-no-centre", () => {
     setViewport(800)
     window.matchMedia = ((query: string) => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {} })) as never

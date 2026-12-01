@@ -15,6 +15,9 @@ A patch of the Web alone; Core and API stay 10.10.0.
   pressed again; it opens again if the oxygen is turned down below the target.
 - **A search field keeps its results above the keyboard.** The shared field-centring places a box marked as a search field
   (the field and its list of results) as a whole, centred while it fits and at the top of what is visible when it does not.
+  The tag search (diagnoses, procedures, medications, allergens), whose list is drawn in a portal, and the exact-operation filter
+  use it; the list counts as part of the box, and the box is placed again when the results arrive. As before, only with a finger
+  or an on-screen keyboard, never with a mouse.
 
 ## [10.10.0] - 2026-12-01
 
