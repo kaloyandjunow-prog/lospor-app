@@ -22,6 +22,10 @@ A patch of the Web alone; Core and API stay 10.10.0.
   use it; the list counts as part of the box, and the box is placed again when the results arrive. As before, only with a finger
   or an on-screen keyboard, never with a mouse.
 
+### Security
+
+- `minimatch` 11.0.8 (GHSA-cf2h-pxjq-68xw, high; GHSA-c859-jr93-m5j4 and GHSA-hqmv-qgp3-jx75, medium). Development tooling only; nothing in what runs for a user changes.
+
 ## [10.10.0] - 2026-12-01
 
 Released with Core, API and PWA 10.10.0. No change to what the Web does. The CI of this repository now tests against the main branch of a companion repository when
