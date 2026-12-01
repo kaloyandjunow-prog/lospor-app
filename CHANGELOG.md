@@ -13,6 +13,8 @@ A patch of the Web alone; Core and API stay 10.10.0.
 - **An oxygen row on a card could be pressed again and again.** "100 % oxygen" stayed open after it was given, and each press
   wrote another gas start at the same setting. A row already at its target (the gas as last set after the complication) is not
   pressed again; it opens again if the oxygen is turned down below the target.
+- **A search field keeps its results above the keyboard.** The shared field-centring places a box marked as a search field
+  (the field and its list of results) as a whole, centred while it fits and at the top of what is visible when it does not.
 
 ## [10.10.0] - 2026-12-01
 
