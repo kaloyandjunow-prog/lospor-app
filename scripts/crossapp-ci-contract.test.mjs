@@ -27,6 +27,9 @@ test("the release gate rejects missing companion, database, scenario, or fail-cl
   const unsafe = [
     workflow.replace("repository: kaloyandjunow-prog/lospor-mobile", "repository: example/omitted-mobile"),
     workflow.replace("npx prisma migrate deploy", "true # migration omitted"),
+    // A release of one app alone must not fail because a companion has no branch of that name.
+    workflow.replace("git ls-remote --exit-code --heads", "git ls-remote --heads"),
+    workflow.replace(/want=main(\s+fi\s+echo "\$repo=)/, "true$1"),
     workflow.replace(
       "npm run e2e:crossapp -- e2e/intraop-across-apps.crossapp.spec.ts",
       "npx playwright test --list",
