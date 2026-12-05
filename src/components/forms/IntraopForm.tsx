@@ -243,13 +243,10 @@ export function IntraopForm({ defaultValues, defaultTimetable, preop, onSubmit, 
   })
 
   const { presentsIntubated, airwayNA, setPresentsIntubated, setAirwayNA, clearAirwayNotApplicable } = useAirwayAbsence({ control, setValue, getValues, onEventOps, timelineLog, t })
-  // The Legacy Monitoring section is one grouped list now; the setter stays for templates that expect it.
-  const [, setAdvancedMonOpen] = useState(false)
   const [airwayExpandedDevice, setAirwayExpandedDevice] = useState<string | null>(null)
   const [activeTab,            setActiveTab]            = useState(() => intraopFocusTab(focus) ?? "overview"); useOpenSectionEvents(setActiveTab)
   useScrollToReadiness(focus)
   const [airwayOverride,       setAirwayOverride]       = useState(false)
-  const monDefaultsApplied      = useRef(false)
   const deviceWasCompleteOnOpen = useRef(false)
   const timelineSectionRef = useRef<HTMLDivElement>(null)
   function expandAirwayDevice(v: string) {
@@ -500,8 +497,6 @@ export function IntraopForm({ defaultValues, defaultTimetable, preop, onSubmit, 
         t={t} control={control} watch={watch} setValue={setValue} getValues={getValues}
         onAutoSave={onAutoSave}
         timeErrors={timeErrors} setTimeErrors={setTimeErrors}
-        monDefaultsAppliedRef={monDefaultsApplied}
-        setAdvancedMonOpen={setAdvancedMonOpen} setAirwayExpandedDevice={setAirwayExpandedDevice}
         onEndCorrectionOpen={setEndCorrectionOpen}
       />
       </div>

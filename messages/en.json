@@ -1779,7 +1779,6 @@
     },
     "timeline": {
       "title": "Timeline of anaesthesia and surgery",
-      "quickSetup": "Quick Setup",
       "month": "Month",
       "year": "Year",
       "required": "— required",
@@ -1795,19 +1794,6 @@
       "endCase": "End Case",
       "endNow": "End now",
       "writeManually": "Write manually",
-      "confirmTemplate": "Apply \"{label}\" template? This will overwrite existing technique and airway selections.",
-      "templates": {
-        "standardGaLabel": "Standard GA",
-        "standardGaDesc": "Inhalational · Oral ETT · Full monitoring",
-        "tivaLabel": "TIVA",
-        "tivaDesc": "Propofol infusion · Oral ETT · BIS",
-        "spinalLabel": "Spinal C-Section",
-        "spinalDesc": "Single-shot spinal · Face mask",
-        "pediatricLabel": "Paediatric Inhalational",
-        "pediatricDesc": "Sevoflurane induction · Face mask",
-        "awakeFoiLabel": "Awake Fiberoptic",
-        "awakeFoiDesc": "FOI · Topical LA · Oral ETT"
-      },
       "startDate": "Start date",
       "endDate": "End date",
       "longerThanDay": "Longer than 24 hours: check the end date",
@@ -2350,22 +2336,6 @@
     "performedProcedure": "Procedure done",
     "performedProcedureHint": "Filled in with the planned procedure; change it if the operation was different.",
     "performedProcedureUndetermined": "The planned procedure was not yet known: record what was done."
-  },
-  "tour": {
-    "guidesHelp": "Guides & help",
-    "formGuides": "Form guides",
-    "general": "General",
-    "currentLabel": "← current",
-    "dashboardTour": "Dashboard tour",
-    "exampleCase": "Example case walkthrough",
-    "exampleCaseDesc": "70yo male, colectomy for colon cancer — 3-hour general + epidural anaesthesia.",
-    "exampleCaseIntro": "We'll walk you through the full case workflow step by step — like a game tutorial.",
-    "noThanks": "No thanks",
-    "letsGo": "Yes, let's go!",
-    "preop": "Preoperative guide",
-    "intraop": "Intraoperative guide",
-    "postop": "Postoperative guide",
-    "summary": "Protocol guide"
   },
   "protocol": {
     "printButton": "Print protocol",
