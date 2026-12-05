@@ -32,10 +32,15 @@ export function trendText(figure: Pick<TrendFigure, "kind" | "unit">, value: Tre
 }
 
 function FigureChart({ points, figure, locale }: { points: TrendPoint[]; figure: TrendFigure; locale: string }) {
+  const t = useTranslations("indicators")
   const data = points.map(point => {
     const value = trendValue(point, figure.id)
     return { month: monthLabel(point.key, locale), value: value.value, band: value.low != null && value.high != null ? [value.low, value.high] : null }
   })
+  // Never recorded at all: said, rather than drawn as empty axes.
+  if (data.every(item => item.value == null)) {
+    return <p className="flex h-40 items-center justify-center text-sm text-slate-400" data-testid={`trend-${figure.id}`}>{t("trendNotRecorded")}</p>
+  }
   return (
     <div className="h-40" data-testid={`trend-${figure.id}`}>
       <ResponsiveContainer width="100%" height="100%">

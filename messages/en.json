@@ -2566,6 +2566,7 @@
     "trendsNote": "One point per month, from the first recorded case. A month with fewer than 5 cases is left out. Shares are percentages of cases; a median shows its middle half as a shaded band.",
     "trendYears": "By year",
     "trendFigure": "Figure",
+    "trendNotRecorded": "Not recorded in any month",
     "trendAdults": "Adults",
     "trendChildren": "Children",
     "trendHypotension": "Cases with hypotension, by age",
