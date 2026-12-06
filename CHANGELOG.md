@@ -1,5 +1,13 @@
 # Changelog - LOSPOR Web App
 
+## [10.12.1] - 2026-12-06
+
+Released with Core 10.12.0, API 10.12.0 and PWA 10.12.0. Tests only: nothing a user sees changes.
+
+### Changed
+
+- The end-to-end tests that press the suggestion buttons follow 10.12.0: Dismiss (Откажи) instead of Not now, and the dose a card folds is
+  `card-used-<row>:dose:0`.
 ## [10.12.0] - 2026-12-06
 
 Released with Core 10.12.0, API 10.12.0 and PWA 10.12.0. No change to the API contract.
