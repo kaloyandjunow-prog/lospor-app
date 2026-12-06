@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, fireEvent, render, renderHook, screen } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, renderHook, screen } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
 import { parseIntraopAutomation } from "@lospor/core/intraop-automation"
 import { applyIntraopEventOps } from "@lospor/core/intraop-timetable-edit"
@@ -146,14 +146,31 @@ describe("the card beside the chart", () => {
     expect(screen.getByTestId("card-row-ephedrine").textContent).toContain("2 mg")
   }))
 
-  it("shows ✓ with the dose and time once a row was charted", () => withFakeNow(() => {
-    openCard([hypotension, { id: "d1", ts: at(0), type: "drug", name: "Ephedrine", dose: "6", unit: "mg" }])
-    expect(screen.getByTestId("card-used-ephedrine").textContent).toContain("6 mg")
+  it("folds a dose given into a greyed row with its tick, and proposes another dose below it", () => withFakeNow(() => {
+    const { sheet } = openCard([hypotension, { id: "d1", ts: at(0), type: "drug", name: "Ephedrine", dose: "6", unit: "mg" }])
+    expect(screen.getByTestId("card-used-ephedrine:dose:0").textContent).toContain("6 mg")
+    const folded = screen.getByTestId("card-dose-ephedrine:dose:0")
+    expect(folded.querySelector("button")).toBeNull()
+    const next = screen.getByTestId("card-row-ephedrine")
+    expect(folded.compareDocumentPosition(next) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(next.textContent).toContain("10 mg")
+    fireEvent.click(next.querySelector("button")!)
+    expect(sheet.calls.openDrug[0][0]).toMatchObject({ name: "Ephedrine", suggestion: "card:Hypotension:ephedrine" })
   }))
 
-  it("Not now writes the card's answer and minimises it", () => withFakeNow(() => {
+  it("offers Complication managed only once a suggestion was used, and it closes the card as done", () => withFakeNow(() => {
+    const first = openCard([hypotension])
+    expect(screen.queryByTestId("suggestion-card-managed")).toBeNull()
+    cleanup()
+    const { onEventOps } = openCard([hypotension, { id: "d1", ts: at(0), type: "drug", name: "Ephedrine", dose: "6", unit: "mg" }])
+    expect(first).toBeTruthy()
+    fireEvent.click(screen.getByTestId("suggestion-card-managed"))
+    expect(onEventOps.mock.calls[0][0].add[0]).toMatchObject({ type: "prompt_answer", answerKind: "card", answer: "done" })
+  }))
+
+  it("Dismiss writes the card's answer and minimises it", () => withFakeNow(() => {
     const { onEventOps } = openCard([hypotension])
-    fireEvent.click(screen.getByTestId("suggestion-card-not-now"))
+    fireEvent.click(screen.getByTestId("suggestion-card-dismiss"))
     expect(onEventOps.mock.calls[0][0].add[0]).toMatchObject({ type: "prompt_answer", answerKind: "card", answer: "not_now" })
   }))
 
