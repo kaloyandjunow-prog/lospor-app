@@ -1,5 +1,11 @@
 # Changelog - LOSPOR Web App
 
+## [Unreleased]
+
+### Fixed
+
+- **Airway exchange asks the size with buttons.** Reintubation and Airway exchange showed typed text fields for the tube size, the double-lumen type and side, and the LMA size; they now ask exactly what the add-a-device panel asks (sizes, cuffed or not, type, side) with buttons.
+
 ## [10.11.0] - 2026-12-06
 
 Released with Core 10.11.0, API 10.11.0 and PWA 10.11.0. **Ship it with the API 10.11.0**: it asks for `period=all` and the trends.

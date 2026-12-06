@@ -193,12 +193,29 @@ describe("the airway picker, embedded", () => {
   it("a reintubation keeps both tubes, the first failed", () => {
     const onSave = vi.fn()
     render(<AirwayExchangeDialog entries={[tube]} deviceOptions={options} deviceLabel={code => code} reason="reintubation" at={at(0)} onSave={onSave} onCancel={vi.fn()} />)
-    fireEvent.change(screen.getByTestId("airway-field-oralTubeSize"), { target: { value: "8" } })
+    fireEvent.click(screen.getByTestId("airway-exchange-oralTubeSize-8"))
     fireEvent.click(screen.getByTestId("airway-exchange-save"))
     const [next] = onSave.mock.calls[0] as [AirwayDeviceEntry[]]
     expect(next).toHaveLength(2)
     expect(next[0]).toMatchObject({ id: "a", status: "failed", endedAt: at(0) })
     expect(next[1]).toMatchObject({ device: "ORAL_ETT", details: { oralTubeSize: 8, oralCuffed: true }, status: "in_use", insertedAt: at(0) })
+  })
+
+  it("asks the size with buttons, not typed text, for every device that has one", () => {
+    const ids = (device: string) => {
+      const { container, unmount } = render(<AirwayExchangeDialog entries={[{ ...tube, device, details: {} }]} deviceOptions={[{ value: device, label: device }]} deviceLabel={code => code} reason="reintubation" at={at(0)} onSave={vi.fn()} onCancel={vi.fn()} />)
+      const found = [...container.querySelectorAll("[data-testid^=\"airway-exchange-\"]")].map(node => node.getAttribute("data-testid")!)
+      const typed = container.querySelectorAll("[data-testid^=\"airway-field-\"], input[type=text]").length
+      unmount()
+      return { found, typed }
+    }
+    expect(ids("ORAL_ETT").found).toEqual(expect.arrayContaining(["airway-exchange-oralTubeSize-7.5", "airway-exchange-cuffed", "airway-exchange-uncuffed"]))
+    expect(ids("NASAL_ETT").found).toEqual(expect.arrayContaining(["airway-exchange-nasalTubeSize-7"]))
+    expect(ids("LMA").found).toEqual(expect.arrayContaining(["airway-exchange-lmaSize-4"]))
+    expect(ids("ENDOBRONCHIAL_TUBE").found.some(id => id.startsWith("airway-exchange-endobronchialSize-"))).toBe(true)
+    const dlt = ids("DOUBLE_LUMEN_TUBE")
+    for (const prefix of ["dltType", "dltSide", "dltSize"]) expect(dlt.found.some(id => id.startsWith(`airway-exchange-${prefix}-`))).toBe(true)
+    for (const device of ["ORAL_ETT", "NASAL_ETT", "LMA", "DOUBLE_LUMEN_TUBE", "ENDOBRONCHIAL_TUBE"]) expect(ids(device).typed).toBe(0)
   })
 
   it("Airway exchange asks why first; a planned exchange marks the old device replaced", () => {
@@ -207,7 +224,7 @@ describe("the airway picker, embedded", () => {
     expect((screen.getByTestId("airway-exchange-save") as HTMLButtonElement).disabled).toBe(true)
     fireEvent.click(screen.getByTestId("airway-reason-planned"))
     fireEvent.click(screen.getByTestId("airway-device-LMA"))
-    fireEvent.change(screen.getByTestId("airway-field-lmaSize"), { target: { value: "4" } })
+    fireEvent.click(screen.getByTestId("airway-exchange-lmaSize-4"))
     fireEvent.click(screen.getByTestId("airway-exchange-save"))
     const [next] = onSave.mock.calls[0] as [AirwayDeviceEntry[]]
     expect(next.map(entry => [entry.device, entry.status])).toEqual([["ORAL_ETT", "replaced"], ["LMA", "in_use"]])
