@@ -207,7 +207,7 @@ export function VascularSmartPanel({
               {ask.values.map(value => (
                 <button key={value} type="button" data-testid={`vascular-smart-needle-${value}`} className={`${pill(size === value)} inline-flex items-center gap-1.5`} onClick={() => setSize(value)}>
                   {ask.colors[value] && <span className="inline-block w-2.5 h-2.5 rounded-full border border-black/20" style={{ background: ask.colors[value] }} />}
-                  {value === "manual" ? t("manualNeedle") : `${value} mm`}
+                  {value === "manual" ? t("manualNeedle") : `${value} ${ask.unit}`}
                   {suggested === value && <span className="text-xs font-normal opacity-80">{t("suggested")}</span>}
                 </button>
               ))}
