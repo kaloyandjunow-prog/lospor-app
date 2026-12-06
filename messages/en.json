@@ -2117,6 +2117,12 @@
     "vascularSmart": {
       "peripheral": "Peripheral IV",
       "arterial": "Arterial line",
+      "intraosseous": "Intraosseous",
+      "side": "Side",
+      "right": "Right",
+      "left": "Left",
+      "needle": "Needle (mm)",
+      "manualNeedle": "Manual needle",
       "central": "Central line",
       "picc": "PICC",
       "oldStays": "The old line stays on the list as failed, so both are counted.",
