@@ -1,5 +1,25 @@
 # Changelog - LOSPOR Web App
 
+## [10.11.0] - 2026-12-06
+
+Released with Core 10.11.0, API 10.11.0 and PWA 10.11.0. **Ship it with the API 10.11.0**: it asks for `period=all` and the trends.
+
+### Added
+
+- **Intraosseous access** in the Vascular access tab and from the `IO access` event: the place, the side, the needle (15, 25, 45 mm or
+  manual) and when, as the other lines; a needle that fails stays on the list, marked failed.
+- **Indicators for all time**, next to 30 days, 90 days and 1 year, with a section of trends by month and by year (the figures are
+  Core's, the charts Recharts). A figure never recorded says so. Names as set by the clinician: "За всички времена", "По година",
+  "Дейност и профил на случаите", "Възстановяване от анестезия", "Медикаменти и техника на анестезия", "Време и документация".
+
+### Changed
+
+- The context menu (copy, paste) stays inside text fields.
+
+### Removed
+
+- **Quick setup** in the intraop timing and **the guided tour** (with its example case); `driver.js` is gone.
+
 ## [10.10.1] - 2026-12-01
 
 A patch of the Web alone; Core and API stay 10.10.0.
