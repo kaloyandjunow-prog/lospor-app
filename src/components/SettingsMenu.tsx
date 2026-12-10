@@ -5,7 +5,7 @@ import { downloadPersonalExport, requestRole } from "@/lib/account-actions"
 import { Settings, Sun, Moon, X, User, LayoutList, Rows3, PanelRight } from "lucide-react"
 import { useCaseLayout } from "@/hooks/useCaseLayout"
 import type { ScreenLayout } from "@/lib/case-layout"
-import { applyUiScale, parseUiScale, UI_SCALE_COOKIE, UI_SCALE_DEFAULT } from "@/lib/ui-scale"
+import { useAccountUiScale } from "@/hooks/useAccountUiScale"
 import { useRouter } from "next/navigation"
 import { useTranslations } from "next-intl"
 import { caseOutbox } from "@/lib/case-outbox"
@@ -64,19 +64,7 @@ export function SettingsMenu({ userName, institutionId, institutionName, current
   const canLeave = Boolean(institutionId) && institutionId !== NO_INSTITUTION_ID
   const [dark, setDark]             = useState(false)
   const [caseLayout, setCaseLayout] = useCaseLayout()
-  const [uiScale, setUiScale] = useState(UI_SCALE_DEFAULT)
-  useEffect(() => {
-    const stored = document.cookie.split("; ").find(item => item.startsWith(`${UI_SCALE_COOKIE}=`))?.split("=")[1]
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- one read of the stored size on mount
-    setUiScale(parseUiScale(stored))
-  }, [])
-  function changeUiScale(next: number) {
-    const value = parseUiScale(next)
-    setUiScale(value)
-    applyUiScale(value)
-    // Saved to the account (10.13.0): the same size on every device.
-    void patchWebClinicalPreferences({ uiScale: value })
-  }
+  const [uiScale, changeUiScale] = useAccountUiScale()
   const [ttLayout, setTtLayout]     = useState<"expand" | "scroll">("scroll")
   const [defMon, setDefMon]         = useState<"standard" | "advanced">("standard")
   const [vitalsExp, setVitalsExp]   = useState(true)
@@ -125,7 +113,6 @@ export function SettingsMenu({ userName, institutionId, institutionName, current
 
     void syncWebClinicalPreferences().then(preferences => {
       setDark(preferences.theme === "dark")
-      setUiScale(preferences.uiScale)
       setDefMon(preferences.defaultMonitoring)
       setTtLayout(preferences.timetableLayout)
       setVitalsExp(preferences.vitalsChartExpanded)
