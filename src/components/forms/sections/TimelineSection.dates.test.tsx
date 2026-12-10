@@ -179,6 +179,14 @@ describe("the date beside the start and end of surgery", () => {
       expect(saves.at(-1)).not.toHaveProperty("endTime", expect.stringMatching(/./))
     })
 
+    it("offers End case only once the case is started, so an end can never hide Start case", () => {
+      render(<Harness defaults={{}} onSave={() => {}} />)
+      expect(screen.getByText("intraop.timeline.startCase")).toBeTruthy()
+      expect(screen.queryByText("intraop.timeline.endCase")).toBeNull()
+      startAt("0600")
+      expect(screen.getByText("intraop.timeline.endCase")).toBeTruthy()
+    })
+
     it("does not ask for a start a few hours back", () => {
       render(<Harness defaults={{}} onSave={() => {}} />)
       startAt("0600")

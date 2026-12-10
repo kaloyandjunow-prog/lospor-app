@@ -270,7 +270,8 @@ export function TimelineSection({
                 {t("intraop.timeline.endCase")} · {watch("endTime")}
               </button>
             ) : null}
-            {!watch("endTime") && (
+            {/* A case is started before it is ended: an end saved first hid Start case and left no way to set it. */}
+            {!watch("endTime") && !!watch("startTime") && (
               <button type="button" data-popover-opener
                 onClick={() => openPopover("end", nowHHMM(caseZone()))}
                 className="text-xs font-semibold px-3 py-1.5 rounded-full border-2 border-red-400 text-red-500 hover:bg-red-500 hover:text-white transition-colors whitespace-nowrap">
