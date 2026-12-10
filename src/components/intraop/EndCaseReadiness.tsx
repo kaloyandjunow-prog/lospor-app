@@ -44,12 +44,13 @@ export function useEndCaseCheck({ record, locale, onGo }: {
   record: () => Record<string, unknown>
   locale: "en" | "bg"
   onGo: (area: IntraopArea) => void
-}): { before: () => boolean; panel: ReactNode } {
+}): { before: (endAt?: string | null) => boolean; panel: ReactNode } {
   const [shown, setShown] = useState<CaseReadiness | null>(null)
 
-  function before(): boolean {
+  /** `endAt`: an end chosen in the time section; the chart is judged as ended then, not now. */
+  function before(endAt?: string | null): boolean {
     const check = caseReadiness(
-      { clinicalMode: "ADULT", preop: {}, intraop: { ...record(), endedAt: serverNow().toISOString() }, postop: null },
+      { clinicalMode: "ADULT", preop: {}, intraop: { ...record(), endedAt: endAt ?? serverNow().toISOString() }, postop: null },
       { omitPostop: true },
     )
     const opens = (item: { kind: string; target: { stage: string } }) => item.target.stage === "intraop" && !SETTLED_IN_END_CASE.has(item.kind)

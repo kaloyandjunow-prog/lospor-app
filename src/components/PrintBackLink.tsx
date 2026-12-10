@@ -17,6 +17,8 @@ export function PrintBackLink({ href, fromPhone, className, children }: { href: 
       data-testid="print-back-to-phone"
       className={className}
       onClick={event => {
+        // A click asking for a new tab or window opens the case there, as any link does.
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return
         event.preventDefault()
         window.close()
         // Still here: the browser keeps tabs it did not open by script. Go back the web way instead.

@@ -171,7 +171,7 @@ interface Props {
   onEndCaseRequestDone?: () => void
   /** A death charted in theatre (10.2.0): the postop destination becomes Deceased. */
   onDeath?: () => void
-  beforeEndCase?: () => boolean // checked by End now; false keeps the case running (1.5.0)
+  beforeEndCase?: (endAt?: string | null) => boolean // checked by End now; false keeps the case running (1.5.0)
   onResumeCase?: () => void
   /** The saved end instant: a reopened ended case can still be resumed (9.12.1). */
   endedAt?: string | null
@@ -927,10 +927,12 @@ export function IntraopTimetable({
   useEffect(() => {
     const { request, before, done } = endCaseAsk.current
     if (endCaseNonce == null || !request) return
-    if (before?.() === false) { done?.(); return }
+    if (before?.(request.at) === false) { done?.(); return }
     setEndCaseAt(request.at)
     setShowEndModal(true)
   }, [endCaseNonce])
+  // The chart tab left while the window was open: the request ends with it, so it does not open again on the next visit.
+  useEffect(() => () => { endCaseAsk.current.done?.() }, [])
   const closeEndModal = () => {
     setShowEndModal(false)
     setEndCaseAt(null)
@@ -940,8 +942,9 @@ export function IntraopTimetable({
   function handleEndCaseConfirm(result: EndCaseResult) {
     // Ended at a chosen end: what runs stops in that end's column, as End now stops it in now's.
     const endMs = endCaseAt ? Date.parse(endCaseAt) : NaN
-    const endCol = Number.isFinite(endMs) && trustedStartMs !== null
-      ? Math.max(0, Math.floor((endMs - trustedStartMs) / (INTERVAL * 60_000)))
+    // Counted from the grid's origin (the start rounded down to five minutes), as now's column is, and never past the last.
+    const endCol = Number.isFinite(endMs) && gridStartMs != null
+      ? Math.min(Math.max(0, Math.floor((endMs - gridStartMs) / (INTERVAL * 60_000))), colCount - 1)
       : nowCol ?? 0
     onChangeRef.current(chartAfterEndCase(dataRef.current, result, endCol, finalizedFluid))
     startWindow(serverNow())

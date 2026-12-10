@@ -19,4 +19,12 @@ describe("PrintBackLink", () => {
     fireEvent.click(view.getByTestId("print-back-to-phone"))
     expect(close).toHaveBeenCalledTimes(1)
   })
+
+  it("leaves a click asking for a new tab to the browser, which opens the case there", () => {
+    const close = vi.spyOn(window, "close").mockImplementation(() => {})
+    const view = render(<PrintBackLink href="/cases/c1/preop-summary" fromPhone>Back</PrintBackLink>)
+    fireEvent.click(view.getByTestId("print-back-to-phone"), { ctrlKey: true })
+    fireEvent.click(view.getByTestId("print-back-to-phone"), { button: 1 })
+    expect(close).not.toHaveBeenCalled()
+  })
 })

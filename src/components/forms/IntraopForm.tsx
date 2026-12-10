@@ -649,7 +649,7 @@ export function IntraopForm({ defaultValues, defaultTimetable, preop, onSubmit, 
             const end = intraopEndCaseValues(endedAt ? new Date(endedAt) : serverNow(), getValues("timezone"), getValues("startTime"))
             setValue("endTime", end.endTime)
             if (end.endedAt && end.timezone) { setValue("endedAt", end.endedAt); setValue("timezone", end.timezone) }
-            if (end.endTimeNextDay) setValue("endTimeNextDay", true)
+            setValue("endTimeNextDay", !!end.endTimeNextDay)
           }}
           onResumeCase={() => { setValue("endTime", ""); setValue("endTimeNextDay", false); setValue("endedAt", null) }}
           onPostopContinued={items => onPostopContinued?.(items)}

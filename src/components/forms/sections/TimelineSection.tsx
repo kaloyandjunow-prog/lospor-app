@@ -29,6 +29,7 @@ import {
   startInstantForWallClock,
 } from "@/lib/intraop-time"
 import { serverNow } from "@/lib/intraop-clock"
+import { endThatHasCome } from "@/lib/intraop-running-end"
 
 /** Now on the server clock, in the case zone (10.9.0): never the clock or the zone of this computer. */
 function nowHHMM(zone: string | null) {
@@ -109,10 +110,15 @@ export function TimelineSection({
   const savedEnd = watchedEnd ? new Date(watchedEnd) : null
   const savedEndKey = savedEnd && zoneNow ? localDateKey(savedEnd, zoneNow) : null
   const chosenStartKey = startDayKey ?? todayKey
+  // Started and not yet ended (a planned end still ahead counts as running).
+  const running = !!savedStart && !Number.isNaN(savedStart.getTime()) && !(savedEnd && savedEnd.getTime() <= serverNow().getTime() + 60_000)
   // The length the wheel's end time would give: shown in the end card, where the end is chosen.
   const endPreview = (() => {
     if (!savedStart || !zoneNow || Number.isNaN(savedStart.getTime())) return null
     const hhmm = formatClockTime(wheel)
+    // On a running case, a time that has come ends it then, whatever day a planned end was on.
+    const come = running ? endThatHasCome(savedStart, hhmm, zoneNow, serverNow()) : null
+    if (come) return come
     // The same day the end would be saved on: a saved end keeps its day (an end two days after the start stays there), a first
     // end follows the start (the next day when its clock time is earlier).
     const offset = savedStartKey && savedEndKey ? daysBetweenDateKeys(savedStartKey, savedEndKey) ?? 0 : defaultEndDayOffset(savedStart, hhmm, zoneNow)
@@ -152,16 +158,13 @@ export function TimelineSection({
     if (instant) applyStartInstant(instant)
   }
 
-  // Started and not yet ended (a planned end still ahead counts as running).
-  const running = !!savedStart && !Number.isNaN(savedStart.getTime()) && !(savedEnd && savedEnd.getTime() <= serverNow().getTime() + 60_000)
 
   /** An end given while the case runs: one that has come ends it through End case; one still ahead is a planned end. */
   function endRunningCase(hhmm: string): boolean {
     const zone = caseZone()
     if (!running || !onEndCase || !savedStart || !zone) return false
-    const offset = savedStartKey && savedEndKey ? daysBetweenDateKeys(savedStartKey, savedEndKey) ?? 0 : defaultEndDayOffset(savedStart, hhmm, zone)
-    const instant = endInstantForWallClock(savedStart, hhmm, zone, offset)
-    if (!instant || instant.getTime() > serverNow().getTime() + 60_000) return false
+    const instant = endThatHasCome(savedStart, hhmm, zone, serverNow())
+    if (!instant) return false
     onEndCase(instant.toISOString())
     return true
   }
@@ -219,7 +222,7 @@ export function TimelineSection({
                 ? <span data-testid="intraop-start-locked" className="text-xs font-semibold px-3 py-1.5 rounded-full border-2 border-blue-500 bg-blue-500 text-white whitespace-nowrap font-mono">{t("intraop.timeline.startCase")} · {savedStartKey ? `${formatDay(savedStartKey)} · ` : ""}{field.value} <span className="text-xs font-normal opacity-70 ml-1">{t("intraop.timeline.locked")}</span></span>
                 : <></>
             )} />
-            {!watch("startTime") && !watch("endTime") && (
+            {!watch("startTime") && (
               <button type="button" data-popover-opener
                 onClick={() => openPopover("start", nowHHMM(caseZone()))}
                 className="text-xs font-semibold px-3 py-1.5 rounded-full border-2 border-blue-400 text-blue-500 hover:bg-blue-500 hover:text-white transition-colors whitespace-nowrap">
