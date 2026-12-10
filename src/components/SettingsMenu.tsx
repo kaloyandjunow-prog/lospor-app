@@ -74,6 +74,8 @@ export function SettingsMenu({ userName, institutionId, institutionName, current
     const value = parseUiScale(next)
     setUiScale(value)
     applyUiScale(value)
+    // Saved to the account (10.13.0): the same size on every device.
+    void patchWebClinicalPreferences({ uiScale: value })
   }
   const [ttLayout, setTtLayout]     = useState<"expand" | "scroll">("scroll")
   const [defMon, setDefMon]         = useState<"standard" | "advanced">("standard")
@@ -122,6 +124,8 @@ export function SettingsMenu({ userName, institutionId, institutionName, current
     loadStoredUnits()
 
     void syncWebClinicalPreferences().then(preferences => {
+      setDark(preferences.theme === "dark")
+      setUiScale(preferences.uiScale)
       setDefMon(preferences.defaultMonitoring)
       setTtLayout(preferences.timetableLayout)
       setVitalsExp(preferences.vitalsChartExpanded)
@@ -159,6 +163,8 @@ export function SettingsMenu({ userName, institutionId, institutionName, current
     document.documentElement.classList.toggle("dark", next)
     setSetting("theme", next ? "dark" : "light")
     document.cookie = `theme=${next ? "dark" : "light"}; path=/; max-age=31536000; SameSite=Lax`
+    // Saved to the account (10.13.0): the same theme on every device.
+    void patchWebClinicalPreferences({ theme: next ? "dark" : "light" })
   }
   function applyTtLayout(mode: "expand" | "scroll") {
     setTtLayout(mode)
