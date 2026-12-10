@@ -31,7 +31,7 @@ import { CaseSaveStateContext } from "@/lib/use-case-save-state"
 import { totalsProvisional } from "@lospor/core/intraop-save-state"
 import type { IntraopEventOps } from "@lospor/core/intraop-timetable-edit"
 import { computeLiveDrugTotals, tciPatientFrom } from "@/lib/intraop-drug-totals"
-import { intraopEndCaseValuesNow } from "@/lib/intraop-submit"
+import { intraopEndCaseValues } from "@/lib/intraop-submit"
 import { useState, useEffect, useRef, useMemo } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { Tabs, TabsContent } from "@/components/ui/tabs"
@@ -197,7 +197,10 @@ export function IntraopForm({ defaultValues, defaultTimetable, preop, onSubmit, 
   const calcIbw = ibwResolution.available ? ibwResolution.roundedKg : null
   const calcTbw = preop?.weightKg ?? null
   const { suggestionContext, watchedTechniques: watchedTechniquesForSuggestions } = useIntraopSuggestionContext({ control, preop, readOnly, idealWeightKg: calcIbw, startedAt: chartStartedAt, endedAt: timelineEndedAt, timeZone: timelineZone })
-  const attention = useIntraopAttention({ caseId, log: timelineLog, endedAt: timelineEndedAt, timeZone: timelineZone, locale, onEventOps: useApplyEventPatches(setValue, onEventOps), readOnly, vitals: useVitalQuestionContext(preop, readOnly), suggestions: suggestionContext })
+  // End case asked for from the time section (10.12.4), now (at null) or at an end that has passed: the chart's own End
+  // case window stops or continues what runs at that end before the case ends.
+  const [endCaseRequest, setEndCaseRequest] = useState<{ at: string | null; nonce: number } | null>(null)
+  const attention = useIntraopAttention({ caseId, log: timelineLog, endedAt: timelineEndedAt, endCaseAt: endCaseRequest?.at ?? null, timeZone: timelineZone, locale, onEventOps: useApplyEventPatches(setValue, onEventOps), readOnly, vitals: useVitalQuestionContext(preop, readOnly), suggestions: suggestionContext })
 
   // Arithmetic, not interface — see @/lib/intraop-drug-totals.
   const liveDrugTotals = useMemo(
@@ -498,6 +501,13 @@ export function IntraopForm({ defaultValues, defaultTimetable, preop, onSubmit, 
         onAutoSave={onAutoSave}
         timeErrors={timeErrors} setTimeErrors={setTimeErrors}
         onEndCorrectionOpen={setEndCorrectionOpen}
+        onEndCase={readOnly ? undefined : at => {
+          // The window opens over the chart; on the tabbed layout the chart's tab is shown so it can. The chart is brought into
+          // view, so what End case says first (what is missing before the case can end) is seen, not left far down the page.
+          if (layoutMode !== "sidebar" && layoutMode !== "scroll") setActiveTab("chart")
+          setEndCaseRequest({ at, nonce: Date.now() })
+          setTimeout(() => document.querySelector<HTMLElement>('[data-tour="intraop-timetable"]')?.scrollIntoView?.({ behavior: "smooth", block: "start" }), 50)
+        }}
       />
       </div>
 
@@ -551,7 +561,7 @@ export function IntraopForm({ defaultValues, defaultTimetable, preop, onSubmit, 
         const tabChart = (<>
 
       {/* Intraoperative timetable */}
-      <div data-tour="intraop-timetable" data-readiness="vitals medications fluids events">{endCheck.panel}{!endCorrectionOpen && <IntraopAttentionPanel entries={attention.entries} onAnswer={attention.canAnswer ? attention.answer : undefined} onOpen={attention.canAnswer ? attention.open : undefined} refused={attention.refused} onDismissRefused={attention.saveState.dismissRefused} collapsible />}{suggestionGate.banner}{allergyGate.modal}{suggestionGate.modal}
+      <div data-tour="intraop-timetable" data-readiness="vitals medications fluids events" className="scroll-mt-28">{endCheck.panel}{!endCorrectionOpen && <IntraopAttentionPanel entries={attention.entries} onAnswer={attention.canAnswer ? attention.answer : undefined} onOpen={attention.canAnswer ? attention.open : undefined} refused={attention.refused} onDismissRefused={attention.saveState.dismissRefused} collapsible />}{suggestionGate.banner}{allergyGate.modal}{suggestionGate.modal}
       <SectionCard title={t("intraop.vitalsSection")}>
         <IntraopLabsDialog
           open={labsDialog.open}
@@ -633,8 +643,10 @@ export function IntraopForm({ defaultValues, defaultTimetable, preop, onSubmit, 
           tbw={preop?.weightKg ?? null}
           data={timetable}
           onChange={allergyGate.guard(timetable, suggestionGate.guard(timetable, onTimetableChangeWithTci))}
-          onEndCase={() => {
-            const end = intraopEndCaseValuesNow(getValues("timezone"), getValues("startTime"))
+          endCaseRequest={endCaseRequest}
+          onEndCaseRequestDone={() => setEndCaseRequest(null)}
+          onEndCase={endedAt => {
+            const end = intraopEndCaseValues(endedAt ? new Date(endedAt) : serverNow(), getValues("timezone"), getValues("startTime"))
             setValue("endTime", end.endTime)
             if (end.endedAt && end.timezone) { setValue("endedAt", end.endedAt); setValue("timezone", end.timezone) }
             if (end.endTimeNextDay) setValue("endTimeNextDay", true)

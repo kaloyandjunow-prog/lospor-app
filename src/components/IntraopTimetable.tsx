@@ -160,7 +160,15 @@ interface Props {
   showJetRow?: boolean
   data: TimetableData
   onChange: (d: TimetableData) => void
-  onEndCase?: () => void
+  /** The case ended, at `endedAt` when an end was chosen in the time section, else now. */
+  onEndCase?: (endedAt?: string) => void
+  /**
+   * End case asked for from the time section (10.12.4): the same window as the chart's End now, so what still runs is
+   * stopped or continued at the end before the case ends. `at` is an end that has passed, null for now; a new `nonce` asks again.
+   */
+  endCaseRequest?: { at: string | null; nonce: number } | null
+  /** The asked-for End case was confirmed or closed. */
+  onEndCaseRequestDone?: () => void
   /** A death charted in theatre (10.2.0): the postop destination becomes Deceased. */
   onDeath?: () => void
   beforeEndCase?: () => boolean // checked by End now; false keeps the case running (1.5.0)
@@ -243,7 +251,7 @@ export function IntraopTimetable({
   showAgentRow = false,
   data,
   onChange,
-  onEndCase, beforeEndCase, onDeath,
+  onEndCase, beforeEndCase, onDeath, endCaseRequest = null, onEndCaseRequestDone,
   onResumeCase,
   endedAt, attention, suggestionForm, showJetRow = false,
   autoEnded = false,
@@ -447,6 +455,8 @@ export function IntraopTimetable({
   )
   // End Case Modal
   const [showEndModal, setShowEndModal] = useState(false)
+  // The end chosen in the time section, while its End case window is open; null ends now.
+  const [endCaseAt, setEndCaseAt] = useState<string | null>(null)
   // Keyboard shortcuts popup
   const [showHotkeys, setShowHotkeys] = useState(false)
   // Inline discontinue: infusion/agent two-step confirm; fluid volume prompt
@@ -909,13 +919,36 @@ export function IntraopTimetable({
 
   const { handleEndDrop } = createEndDropHandlers({ agents, infusions: data.infusions ?? [], fluids: data.fluids ?? [], endDrop: (target, stopped) => menuEndDrop?.(target, stopped) })
 
+  // The time section asks for End case (10.12.4): the readiness check first, as the chart's End now, then the window.
+  // Asked once per nonce; the request and the callbacks are read at that moment.
+  const endCaseAsk = useRef({ request: endCaseRequest, before: beforeEndCase, done: onEndCaseRequestDone })
+  useEffect(() => { endCaseAsk.current = { request: endCaseRequest, before: beforeEndCase, done: onEndCaseRequestDone } })
+  const endCaseNonce = endCaseRequest?.nonce
+  useEffect(() => {
+    const { request, before, done } = endCaseAsk.current
+    if (endCaseNonce == null || !request) return
+    if (before?.() === false) { done?.(); return }
+    setEndCaseAt(request.at)
+    setShowEndModal(true)
+  }, [endCaseNonce])
+  const closeEndModal = () => {
+    setShowEndModal(false)
+    setEndCaseAt(null)
+    onEndCaseRequestDone?.()
+  }
+
   function handleEndCaseConfirm(result: EndCaseResult) {
-    onChangeRef.current(chartAfterEndCase(dataRef.current, result, nowCol ?? 0, finalizedFluid))
+    // Ended at a chosen end: what runs stops in that end's column, as End now stops it in now's.
+    const endMs = endCaseAt ? Date.parse(endCaseAt) : NaN
+    const endCol = Number.isFinite(endMs) && trustedStartMs !== null
+      ? Math.max(0, Math.floor((endMs - trustedStartMs) / (INTERVAL * 60_000)))
+      : nowCol ?? 0
+    onChangeRef.current(chartAfterEndCase(dataRef.current, result, endCol, finalizedFluid))
     startWindow(serverNow())
-    onEndCase?.()
+    onEndCase?.(endCaseAt ?? undefined)
     if (result.continuedItems.length > 0) onPostopContinued?.(result.continuedItems)
     if (result.infusionTotals.length > 0) onInfusionTotals?.(result.infusionTotals)
-    setShowEndModal(false)
+    closeEndModal()
   }
 
   // ── Extend drag-and-drop ─────────────────────────────────────────────────────
@@ -1903,7 +1936,8 @@ export function IntraopTimetable({
       tbw={tbw}
       afterEnd={attention?.endCaseEntries ?? []}
       onResolveAfterEnd={(key, action) => attention?.answer(key, action, true)}
-      onDismissEnd={() => setShowEndModal(false)}
+      endAt={endCaseAt}
+      onDismissEnd={closeEndModal}
       onConfirmEnd={handleEndCaseConfirm}
     />
     {showHotkeys && <HotkeysModal onClose={() => setShowHotkeys(false)} />}

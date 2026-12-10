@@ -38,7 +38,7 @@ function nowHHMM(zone: string | null) {
 
 export function TimelineSection({
   t, control, watch, setValue, getValues, onAutoSave,
-  timeErrors, setTimeErrors, onEndCorrectionOpen,
+  timeErrors, setTimeErrors, onEndCorrectionOpen, onEndCase,
 }: {
   t: (key: string, values?: Record<string, string | number>) => string
   control: Control<IntraopFormFields>
@@ -50,6 +50,12 @@ export function TimelineSection({
   setTimeErrors: (updater: (e: { startTime?: boolean; endTime?: boolean }) => { startTime?: boolean; endTime?: boolean }) => void
   /** The reasons box for a changed end is open (10.1.0): the floating questions step aside meanwhile. */
   onEndCorrectionOpen?: (open: boolean) => void
+  /**
+   * Ends a running case through the chart's End case window (10.12.4), now (null) or at an end that has passed: what
+   * still runs is stopped or continued at the end before the case ends. A bare end used to leave everything running,
+   * and the stops written afterwards fell after the end, so the case could not be finalised.
+   */
+  onEndCase?: (at: string | null) => void
 }) {
   const locale = useLocale()
   // The start and the end are each set from one floating card with the 24-hour wheel (10.9.0), not beside the button and again
@@ -144,6 +150,20 @@ export function TimelineSection({
       ? startInstantForWallClock(serverNow(), hhmm, zone)
       : instantFromDateKey(chosenStartKey, hhmm, zone)
     if (instant) applyStartInstant(instant)
+  }
+
+  // Started and not yet ended (a planned end still ahead counts as running).
+  const running = !!savedStart && !Number.isNaN(savedStart.getTime()) && !(savedEnd && savedEnd.getTime() <= serverNow().getTime() + 60_000)
+
+  /** An end given while the case runs: one that has come ends it through End case; one still ahead is a planned end. */
+  function endRunningCase(hhmm: string): boolean {
+    const zone = caseZone()
+    if (!running || !onEndCase || !savedStart || !zone) return false
+    const offset = savedStartKey && savedEndKey ? daysBetweenDateKeys(savedStartKey, savedEndKey) ?? 0 : defaultEndDayOffset(savedStart, hhmm, zone)
+    const instant = endInstantForWallClock(savedStart, hhmm, zone, offset)
+    if (!instant || instant.getTime() > serverNow().getTime() + 60_000) return false
+    onEndCase(instant.toISOString())
+    return true
   }
 
   function requestEndWallClock(hhmm: string, dayOffset?: number) {
@@ -275,6 +295,7 @@ export function TimelineSection({
                 <Controller name="endTime" control={control} render={({ field }) => (
                   <button type="button" data-testid="intraop-end-now"
                     onClick={() => {
+                      if (running && onEndCase) { closePopover(); onEndCase(null); return }
                       const now = serverNow()
                       const zone = caseZone()
                       const timing = zone ? buildIntraopEndTiming(now, zone) : null
@@ -300,7 +321,7 @@ export function TimelineSection({
               <TimeWheel value={wheel} onChange={setWheel} labels={wheelCopy} />
               {endDurationLabel ? <p data-testid="intraop-end-duration" className="text-center text-xs font-semibold text-slate-500 dark:text-slate-400">{t("intraop.timeline.duration")}: {endDurationLabel}</p> : null}
               <button type="button" data-testid="intraop-end-confirm" disabled={endAtStart}
-                onClick={() => { requestEndWallClock(formatClockTime(wheel)); closePopover() }}
+                onClick={() => { const hhmm = formatClockTime(wheel); closePopover(); if (endRunningCase(hhmm)) return; requestEndWallClock(hhmm) }}
                 className="w-full min-h-11 text-sm font-semibold px-4 py-2 rounded-lg bg-indigo-500 hover:bg-indigo-600 text-white transition-colors disabled:cursor-not-allowed disabled:opacity-40">
                 {t("intraop.timeline.confirm")}
               </button>
