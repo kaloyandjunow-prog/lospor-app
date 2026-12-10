@@ -31,7 +31,7 @@ import { CaseSaveStateContext } from "@/lib/use-case-save-state"
 import { totalsProvisional } from "@lospor/core/intraop-save-state"
 import type { IntraopEventOps } from "@lospor/core/intraop-timetable-edit"
 import { computeLiveDrugTotals, tciPatientFrom } from "@/lib/intraop-drug-totals"
-import { intraopEndCaseValues } from "@/lib/intraop-submit"
+import { useTimeSectionEndCase } from "./use-time-section-end-case"
 import { useState, useEffect, useRef, useMemo } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { Tabs, TabsContent } from "@/components/ui/tabs"
@@ -197,10 +197,8 @@ export function IntraopForm({ defaultValues, defaultTimetable, preop, onSubmit, 
   const calcIbw = ibwResolution.available ? ibwResolution.roundedKg : null
   const calcTbw = preop?.weightKg ?? null
   const { suggestionContext, watchedTechniques: watchedTechniquesForSuggestions } = useIntraopSuggestionContext({ control, preop, readOnly, idealWeightKg: calcIbw, startedAt: chartStartedAt, endedAt: timelineEndedAt, timeZone: timelineZone })
-  // End case asked for from the time section (10.12.4), now (at null) or at an end that has passed: the chart's own End
-  // case window stops or continues what runs at that end before the case ends.
-  const [endCaseRequest, setEndCaseRequest] = useState<{ at: string | null; nonce: number } | null>(null)
-  const attention = useIntraopAttention({ caseId, log: timelineLog, endedAt: timelineEndedAt, endCaseAt: endCaseRequest?.at ?? null, timeZone: timelineZone, locale, onEventOps: useApplyEventPatches(setValue, onEventOps), readOnly, vitals: useVitalQuestionContext(preop, readOnly), suggestions: suggestionContext })
+  const endCase = useTimeSectionEndCase(setValue, getValues)
+  const attention = useIntraopAttention({ caseId, log: timelineLog, endedAt: timelineEndedAt, endCaseAt: endCase.request?.at ?? null, timeZone: timelineZone, locale, onEventOps: useApplyEventPatches(setValue, onEventOps), readOnly, vitals: useVitalQuestionContext(preop, readOnly), suggestions: suggestionContext })
 
   // Arithmetic, not interface — see @/lib/intraop-drug-totals.
   const liveDrugTotals = useMemo(
@@ -501,13 +499,7 @@ export function IntraopForm({ defaultValues, defaultTimetable, preop, onSubmit, 
         onAutoSave={onAutoSave}
         timeErrors={timeErrors} setTimeErrors={setTimeErrors}
         onEndCorrectionOpen={setEndCorrectionOpen}
-        onEndCase={readOnly ? undefined : at => {
-          // The window opens over the chart; on the tabbed layout the chart's tab is shown so it can. The chart is brought into
-          // view, so what End case says first (what is missing before the case can end) is seen, not left far down the page.
-          if (layoutMode !== "sidebar" && layoutMode !== "scroll") setActiveTab("chart")
-          setEndCaseRequest({ at, nonce: Date.now() })
-          setTimeout(() => document.querySelector<HTMLElement>('[data-tour="intraop-timetable"]')?.scrollIntoView?.({ behavior: "smooth", block: "start" }), 50)
-        }}
+        onEndCase={readOnly ? undefined : at => endCase.ask(at, () => { if (layoutMode !== "sidebar" && layoutMode !== "scroll") setActiveTab("chart") })}
       />
       </div>
 
@@ -643,14 +635,7 @@ export function IntraopForm({ defaultValues, defaultTimetable, preop, onSubmit, 
           tbw={preop?.weightKg ?? null}
           data={timetable}
           onChange={allergyGate.guard(timetable, suggestionGate.guard(timetable, onTimetableChangeWithTci))}
-          endCaseRequest={endCaseRequest}
-          onEndCaseRequestDone={() => setEndCaseRequest(null)}
-          onEndCase={endedAt => {
-            const end = intraopEndCaseValues(endedAt ? new Date(endedAt) : serverNow(), getValues("timezone"), getValues("startTime"))
-            setValue("endTime", end.endTime)
-            if (end.endedAt && end.timezone) { setValue("endedAt", end.endedAt); setValue("timezone", end.timezone) }
-            setValue("endTimeNextDay", !!end.endTimeNextDay)
-          }}
+          endCaseRequest={endCase.request} onEndCaseRequestDone={endCase.done} onEndCase={endCase.ended}
           onResumeCase={() => { setValue("endTime", ""); setValue("endTimeNextDay", false); setValue("endedAt", null) }}
           onPostopContinued={items => onPostopContinued?.(items)}
           onDeath={onDeath}

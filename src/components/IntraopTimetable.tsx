@@ -98,6 +98,7 @@ import { mayCommitVitalDefault } from "@lospor/core/monitoring-values"
 import { useUnitPreferences } from "@/hooks/useUnitPreferences"
 import { createDrugChipResolver } from "@/components/intraop/drug-chip-resolver"
 import { createEndDropHandlers } from "@/components/intraop/end-drop-handlers"
+import { endCaseColumn, useEndCaseWindow, type EndCaseRequest } from "@/components/intraop/use-end-case-window"
 import { useTimetableHistory } from "@/components/intraop/useTimetableHistory"
 import { TimetableToolbar } from "@/components/intraop/TimetableToolbar"
 import { TimetableMenuHost } from "@/components/intraop/TimetableMenuHost"
@@ -160,15 +161,7 @@ interface Props {
   showJetRow?: boolean
   data: TimetableData
   onChange: (d: TimetableData) => void
-  /** The case ended, at `endedAt` when an end was chosen in the time section, else now. */
-  onEndCase?: (endedAt?: string) => void
-  /**
-   * End case asked for from the time section (10.12.4): the same window as the chart's End now, so what still runs is
-   * stopped or continued at the end before the case ends. `at` is an end that has passed, null for now; a new `nonce` asks again.
-   */
-  endCaseRequest?: { at: string | null; nonce: number } | null
-  /** The asked-for End case was confirmed or closed. */
-  onEndCaseRequestDone?: () => void
+  onEndCase?: (endedAt?: string) => void; endCaseRequest?: EndCaseRequest | null; onEndCaseRequestDone?: () => void // see use-end-case-window
   /** A death charted in theatre (10.2.0): the postop destination becomes Deceased. */
   onDeath?: () => void
   beforeEndCase?: (endAt?: string | null) => boolean // checked by End now; false keeps the case running (1.5.0)
@@ -453,12 +446,8 @@ export function IntraopTimetable({
       ? ((localStorage.getItem("timetableLayout") as "expand" | "scroll") ?? "expand")
       : "expand"
   )
-  // End Case Modal
-  const [showEndModal, setShowEndModal] = useState(false)
-  // The end chosen in the time section, while its End case window is open; null ends now.
-  const [endCaseAt, setEndCaseAt] = useState<string | null>(null)
-  // Keyboard shortcuts popup
-  const [showHotkeys, setShowHotkeys] = useState(false)
+  const endCase = useEndCaseWindow(endCaseRequest, beforeEndCase, onEndCaseRequestDone)
+  const [showHotkeys, setShowHotkeys] = useState(false) // keyboard shortcuts popup
   // Inline discontinue: infusion/agent two-step confirm; fluid volume prompt
   const [discConfirmId, setDiscConfirmId] = useState<string | null>(null)
   const [discFluidState, setDiscFluidState] = useState<FluidStopState | null>(null)
@@ -919,39 +908,13 @@ export function IntraopTimetable({
 
   const { handleEndDrop } = createEndDropHandlers({ agents, infusions: data.infusions ?? [], fluids: data.fluids ?? [], endDrop: (target, stopped) => menuEndDrop?.(target, stopped) })
 
-  // The time section asks for End case (10.12.4): the readiness check first, as the chart's End now, then the window.
-  // Asked once per nonce; the request and the callbacks are read at that moment.
-  const endCaseAsk = useRef({ request: endCaseRequest, before: beforeEndCase, done: onEndCaseRequestDone })
-  useEffect(() => { endCaseAsk.current = { request: endCaseRequest, before: beforeEndCase, done: onEndCaseRequestDone } })
-  const endCaseNonce = endCaseRequest?.nonce
-  useEffect(() => {
-    const { request, before, done } = endCaseAsk.current
-    if (endCaseNonce == null || !request) return
-    if (before?.(request.at) === false) { done?.(); return }
-    setEndCaseAt(request.at)
-    setShowEndModal(true)
-  }, [endCaseNonce])
-  // The chart tab left while the window was open: the request ends with it, so it does not open again on the next visit.
-  useEffect(() => () => { endCaseAsk.current.done?.() }, [])
-  const closeEndModal = () => {
-    setShowEndModal(false)
-    setEndCaseAt(null)
-    onEndCaseRequestDone?.()
-  }
-
   function handleEndCaseConfirm(result: EndCaseResult) {
-    // Ended at a chosen end: what runs stops in that end's column, as End now stops it in now's.
-    const endMs = endCaseAt ? Date.parse(endCaseAt) : NaN
-    // Counted from the grid's origin (the start rounded down to five minutes), as now's column is, and never past the last.
-    const endCol = Number.isFinite(endMs) && gridStartMs != null
-      ? Math.min(Math.max(0, Math.floor((endMs - gridStartMs) / (INTERVAL * 60_000))), colCount - 1)
-      : nowCol ?? 0
-    onChangeRef.current(chartAfterEndCase(dataRef.current, result, endCol, finalizedFluid))
+    onChangeRef.current(chartAfterEndCase(dataRef.current, result, endCaseColumn(endCase.at, gridStartMs, INTERVAL, colCount, nowCol), finalizedFluid))
     startWindow(serverNow())
-    onEndCase?.(endCaseAt ?? undefined)
+    onEndCase?.(endCase.at ?? undefined)
     if (result.continuedItems.length > 0) onPostopContinued?.(result.continuedItems)
     if (result.infusionTotals.length > 0) onInfusionTotals?.(result.infusionTotals)
-    closeEndModal()
+    endCase.close()
   }
 
   // ── Extend drag-and-drop ─────────────────────────────────────────────────────
@@ -1526,7 +1489,7 @@ export function IntraopTimetable({
                     <div className="absolute bottom-full right-0 mb-2 z-50 bg-white dark:bg-[#2a2a2a] border border-slate-200 dark:border-[#3a3a3a] rounded-xl shadow-xl p-3 space-y-2 min-w-[160px]">
                       <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">{t("intraop.timetable.endCaseEllipsis")}</p>
                       <button type="button"
-                        onClick={() => { setShowEndPrompt(false); if (beforeEndCase?.() === false) return; setShowEndModal(true) }}
+                        onClick={() => { setShowEndPrompt(false); if (beforeEndCase?.() === false) return; endCase.show() }}
                         className="w-full text-left text-sm font-medium px-3 py-2 rounded-lg bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-300 hover:bg-red-100 dark:hover:bg-red-900/50 transition-colors">
                         {uiCopy.timetable.endNow}
                       </button>
@@ -1757,7 +1720,7 @@ export function IntraopTimetable({
           <div className="flex gap-2">
             <button type="button" onClick={() => setDeathPrompt(false)} className="flex-1 rounded-lg border border-slate-300 px-4 py-2 text-sm dark:border-slate-600">{t("intraop.suggestions.notNow")}</button>
             <button type="button" data-testid="death-end-case-yes"
-              onClick={() => { setDeathPrompt(false); if (beforeEndCase?.() === false) return; setShowEndModal(true) }}
+              onClick={() => { setDeathPrompt(false); if (beforeEndCase?.() === false) return; endCase.show() }}
               className="flex-1 rounded-lg bg-slate-800 px-4 py-2 text-sm font-semibold text-white dark:bg-slate-200 dark:text-slate-900">{t("intraop.suggestions.endCase")}</button>
           </div>
         </div>
@@ -1929,7 +1892,7 @@ export function IntraopTimetable({
       deleteInfPrompt={deleteInfPrompt}
       onCancelDelete={() => setDeleteInfPrompt(null)}
       onDeleteInfusion={id => { removeInfusion(id); setDeleteInfPrompt(null) }}
-      showEndModal={showEndModal}
+      showEndModal={endCase.open}
       agents={agents.filter(a => !a.stopped && !a.planned)}
       infusions={(data.infusions ?? []).filter(i => !i.stopped && !i.planned)}
       fluids={(data.fluids ?? []).filter(f => !f.stopped && !f.planned)}
@@ -1939,8 +1902,8 @@ export function IntraopTimetable({
       tbw={tbw}
       afterEnd={attention?.endCaseEntries ?? []}
       onResolveAfterEnd={(key, action) => attention?.answer(key, action, true)}
-      endAt={endCaseAt}
-      onDismissEnd={closeEndModal}
+      endAt={endCase.at}
+      onDismissEnd={endCase.close}
       onConfirmEnd={handleEndCaseConfirm}
     />
     {showHotkeys && <HotkeysModal onClose={() => setShowHotkeys(false)} />}
