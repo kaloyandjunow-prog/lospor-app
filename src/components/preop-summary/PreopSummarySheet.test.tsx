@@ -336,7 +336,7 @@ describe("nil by mouth on the sheet (10.14.0)", () => {
   it("prints an adult's order in the side column and in words for the ward", () => {
     render(<PreopSummarySheet locale="bg" printedAt={PRINTED} data={data({ adultFasting: [{ category: "CLEAR_FLUIDS", hoursBefore: 2 }, { category: "LIGHT_MEAL", hoursBefore: 6 }] }, { clinicalMode: "ADULT" })} />)
     expect(screen.getByTestId("preop-summary-fasting").textContent).toContain("6 hЛека храна")
-    expect(screen.getByTestId("preop-summary-fasting-order").textContent).toContain("Бистри течности: 2 h преди операцията")
+    expect(screen.getByTestId("preop-summary-fasting-order").textContent).toContain("Гладуване: Бистри течности 2 h, лека храна 6 h преди операцията")
     expect(screen.queryByTestId("preop-summary-full-stomach")).toBeNull()
   })
 

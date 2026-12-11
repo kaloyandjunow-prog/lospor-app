@@ -99,10 +99,6 @@ function reportParts(facts: SummaryFacts, dense: boolean): Part[] {
 function wardRows(facts: SummaryFacts): ReactNode[] {
   const { R, medicationOrders, premedication, orders } = facts
   const rows: ReactNode[] = []
-  // A planned case's nil-by-mouth order, in words, for the ward (10.14.0).
-  if (facts.fastingOrder) rows.push(
-    <Row key="npo" label={facts.L.npo} testId="preop-summary-fasting-order"><b>{facts.fastingOrder}</b></Row>,
-  )
   if (medicationOrders.all.length > 0) rows.push(
     <Row key="meds" label={R.medications} testId="preop-summary-medication-instructions">
       <ul>{medicationOrders.all.map((line, index) => <li key={index}>{line}</li>)}</ul>
@@ -116,9 +112,13 @@ function wardRows(facts: SummaryFacts): ReactNode[] {
       </ul>
     </Row>,
   )
-  if (orders.all.length > 0) rows.push(
+  // A planned case's nil-by-mouth order leads the ward orders, in words (10.14.0).
+  if (orders.all.length > 0 || facts.fastingOrder) rows.push(
     <Row key="orders" label={R.orders} testId="preop-summary-ward-orders">
-      <ul>{orders.all.map(line => <li key={line}>{line}</li>)}</ul>
+      <ul>
+        {facts.fastingOrder ? <li data-testid="preop-summary-fasting-order"><b>{facts.L.npo}: {facts.fastingOrder}</b></li> : null}
+        {orders.all.map(line => <li key={line}>{line}</li>)}
+      </ul>
     </Row>,
   )
   return rows

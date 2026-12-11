@@ -15,7 +15,7 @@ const ADULT_ASSIGNED = ["FATTY_MEAL", "LIGHT_MEAL", "NON_HUMAN_MILK", "CLEAR_FLU
 export function PatientCopySheet({ data, locale, printedAt }: { data: PreopSummaryData; locale: string; printedAt: Date }) {
   const facts = summaryFacts(data, locale, printedAt)
   const { L } = facts
-  const assigned = new Map(facts.fasting.map(row => [row.category, row.hoursBefore]))
+  const assigned = new Map<string, number>(facts.fasting.map(row => [row.category, row.hoursBefore]))
   const categories = facts.child
     ? (assigned.size > 0 ? CHILD_CATEGORIES.filter(category => assigned.has(category)) : CHILD_CATEGORIES)
     : assigned.size > 0 ? ADULT_ASSIGNED.filter(category => assigned.has(category)) : ADULT_CATEGORIES

@@ -2653,6 +2653,8 @@
     "suggested": "from the record",
     "fullStomach": "Full stomach – RSI",
     "because": "Because: {reasons}",
-    "wardPreview": "The ward orders will say:"
+    "wardPreview": "The ward orders will say:",
+    "intakeUnknownLine": "Last intake unknown",
+    "notFastedAtStart": "not yet fasted at the start of surgery"
   }
 }

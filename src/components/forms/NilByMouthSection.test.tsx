@@ -29,7 +29,7 @@ describe("nil by mouth for a planned adult case (10.14.0)", () => {
       expect.objectContaining({ category: "FATTY_MEAL", hoursBefore: 8 }),
     ]))
     expect(values().pediatricFasting).toEqual([])
-    expect(screen.getByTestId("fasting-ward-preview").textContent).toContain("Бистри течности: 2 h преди операцията")
+    expect(screen.getByTestId("fasting-ward-preview").textContent).toContain("Бистри течности 2 h, мляко 6 h, лека храна 6 h, мазна или пържена храна 8 h преди операцията")
     expect(screen.queryByTestId("full-stomach")).toBeNull()
   })
 

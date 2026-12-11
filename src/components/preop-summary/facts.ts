@@ -14,7 +14,7 @@ import { specialtyLabel } from "@lospor/core/nhis-specialties"
 import { holdHoursText, medicationInstructionText, wardOrderText, type PreopMedicationInstruction, type PreopWardOrder } from "@lospor/core/preop-orders"
 import { premedicationEntries } from "@lospor/core/premedication"
 import { getLabByName, getLabSeverity, parseLabValue, suppliedRange, type LabResult } from "@lospor/core/labs"
-import { ASPIRATION_RISK_LABELS, fastedFromTimes, fastingOrderText, fastingPolicyFor, fullStomachReasons, type FastingIntake } from "@lospor/core/fasting"
+import { ASPIRATION_RISK_LABELS, fastingOrderText, fastingOverview } from "@lospor/core/fasting"
 import { resolvedTimeZone } from "@lospor/core/intraop-time"
 import { reportLabels } from "./report-labels"
 import { displayOptionEntry } from "@/lib/clinical-display"
@@ -60,21 +60,13 @@ const personName = titledName
  * fasted; and the full-stomach reasons, whichever it is.
  */
 function fastingFacts(data: PreopSummaryData, lang: "en" | "bg", zone: string | null) {
-  const p = data.preop
-  // The API keeps only one population's assignment, so whichever is filled is the case's.
-  const assignments = (p?.pediatricFasting?.length ? p.pediatricFasting : p?.adultFasting) ?? []
-  const population = data.clinicalMode === "PEDIATRIC" || (p?.pediatricFasting?.length ?? 0) > 0 ? "PEDIATRIC" : "ADULT"
-  const emergency = p?.emergencySurgery === true
-  const policy = fastingPolicyFor(population, data.fastingMinimumHours)
-  // An emergency prints its record. One without a record (a case from before
-  // 10.14.0, or nothing entered yet) still prints any order it holds.
-  const record = emergency && ((p?.fastingIntake?.length ?? 0) > 0 || p?.fastingIntakeUnknown === true)
+  const overview = fastingOverview(data.preop ? { ...data.preop, clinicalMode: data.clinicalMode } : null, { timeZone: zone ?? resolvedTimeZone(), hospitalHours: data.fastingMinimumHours })
   return {
-    fasting: record ? [] : assignments,
-    fastingOrder: record ? "" : fastingOrderText(assignments as never, lang),
-    fastedFrom: record ? fastedFromTimes((p?.fastingIntake ?? []) as FastingIntake[], policy, zone ?? resolvedTimeZone()) : [],
-    intakeUnknown: record && p?.fastingIntakeUnknown === true,
-    fullStomach: fullStomachReasons({ emergency, intakeUnknown: p?.fastingIntakeUnknown, risks: p?.aspirationRiskFactors }).map(key => ASPIRATION_RISK_LABELS[key][lang]),
+    fasting: overview.order,
+    fastingOrder: fastingOrderText(overview.order, lang),
+    fastedFrom: overview.fastedFrom,
+    intakeUnknown: overview.intakeUnknown,
+    fullStomach: overview.fullStomach.map(key => ASPIRATION_RISK_LABELS[key][lang]),
   }
 }
 

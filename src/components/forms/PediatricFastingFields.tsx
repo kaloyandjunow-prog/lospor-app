@@ -127,6 +127,6 @@ export function PediatricFastingFields({ control, setValue, policy = PEDIATRIC_F
         </div>
       })}
     </div>
-    <p className="mt-2 text-xs text-slate-400">{wording === "Hospital" ? t("npoHospitalPolicy") : `${policy.id} ${policy.version}`}</p>
+    <p className="mt-2 text-xs text-slate-400">{wording === "Hospital" ? t("npoHospitalPolicy") : policy.name ?? `${policy.id} ${policy.version}`}</p>
   </div>
 }

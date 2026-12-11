@@ -41,6 +41,11 @@ export type PreopSummary = {
   emergencySurgery?: boolean | null
   /** The child's nil-by-mouth assignment, read as clock times once surgery starts. */
   pediatricFasting?: { category: PediatricFastingCategory; hoursBefore: number }[] | null
+  /** Nil by mouth for adults and emergencies (10.14.0), read by Core's fastingOverview. */
+  adultFasting?: { category: string; hoursBefore: number }[] | null
+  fastingIntake?: { category: string; lastAt: string }[] | null
+  fastingIntakeUnknown?: boolean | null
+  aspirationRiskFactors?: string[] | null
   /** The premedication ordered at the preop visit; the record's premedication starts from it. */
   premedicationOrders?: PremedicationOrders | null
   /** Technique codes planned at the preop visit (Core preop-plan). */

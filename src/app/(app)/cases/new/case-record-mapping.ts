@@ -356,6 +356,10 @@ export function preopSummaryForIntraop(preop: PreopData): PreopSummary {
     plannedProcedure:      plannedProcedureText(preop.procedures) || null,
     emergencySurgery:      preop.emergencySurgery ?? null,
     pediatricFasting:      preop.pediatricFasting ?? null,
+    adultFasting:          preop.adultFasting ?? null,
+    fastingIntake:         preop.fastingIntake ?? null,
+    fastingIntakeUnknown:  preop.fastingIntakeUnknown ?? null,
+    aspirationRiskFactors: preop.aspirationRiskFactors ?? null,
     plannedTechniques:     preop.plannedAnaesthesia?.techniques ?? [],
   }
 }
