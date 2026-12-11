@@ -2651,7 +2651,6 @@
     "nextDay": "next day",
     "risksTitle": "Factors raising the risk of aspiration",
     "risksNone": "No record of increased risk of aspiration of gastric contents",
-    "risksFromRecord": "Read from the diagnoses, comorbidities, home medications and the pregnancy question.",
     "fullStomach": "Full stomach – RSI",
     "because": "Because: {reasons}",
     "wardPreview": "The ward orders will say:",

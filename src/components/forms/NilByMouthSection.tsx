@@ -107,7 +107,6 @@ export function NilByMouthSection({ control, setValue, population, hospitalHours
           {ASPIRATION_RISK_FACTORS.filter(item => risks.includes(item.key)).map(item => <li key={item.key} data-testid={`risk-${item.key}`}>{locale === "bg" ? item.labelBg : item.labelEn}</li>)}
         </ul>
       ) : <p className="text-sm text-slate-500">{t("risksNone")}</p>}
-      <p className="mt-1 text-xs text-slate-500">{t("risksFromRecord")}</p>
     </div>
 
     {reasons.length > 0 ? (
