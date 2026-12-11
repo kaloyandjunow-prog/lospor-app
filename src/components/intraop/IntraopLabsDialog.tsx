@@ -1,5 +1,6 @@
 "use client"
 
+import { caseClockOf } from "@/lib/case-clock"
 import { useMemo } from "react"
 import { useLocale, useTranslations } from "next-intl"
 import { X } from "lucide-react"
@@ -68,7 +69,7 @@ export function IntraopLabsDialog({
   if (!open) return null
 
   const drawTime = takenAt
-    ? new Date(takenAt).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" })
+    ? caseClockOf(takenAt, null)
     : null
 
   return (
@@ -116,7 +117,7 @@ export function IntraopLabsDialog({
                 <div key={draw.takenAt ?? "undated"}>
                   <p className="text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-[#666] mb-1">
                     {draw.takenAt
-                      ? new Date(draw.takenAt).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" })
+                      ? caseClockOf(draw.takenAt, null)
                       : t("ehr.undated")}
                   </p>
                   <div className="rounded-lg border border-slate-200 dark:border-[#333] divide-y divide-slate-100 dark:divide-[#2a2a2a]">
