@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation"
 import { ArrowLeft, ArrowRight, FileText, Pencil } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { HandoverButton } from "@/components/HandoverButton"
+import { TheatreButton } from "@/components/TheatreButton"
+import type { CaseTheatreView, OperatingTheatre } from "@lospor/core/operating-theatres"
 import { CaseRowMenu } from "@/components/CaseRowMenu"
 import { CancelProcedureButton, UndoCancellationButton } from "@/components/CancelProcedureButton"
 import { cancellationAllowed } from "@lospor/core/case-cancellation"
@@ -47,11 +49,14 @@ const TXT = {
  * sheet itself below, exactly as it prints. Write actions (edit, start
  * intraop) show only while the case is the reader's to write.
  */
-export function PreopSummaryView({ caseId, data, locale, sessionUserId, sessionRole, capabilities = null }: {
+export function PreopSummaryView({ caseId, data, locale, sessionUserId, sessionRole, capabilities = null, theatre = null, theatres = null }: {
   caseId: string
   data: PreopSummaryData & { userId: string; status: string; plannedSurgeryDate?: string | null }
   /** What the reader may do with the case, from the case read; null when it could not be read. */
   capabilities?: { canWrite?: boolean; canAssignNurses?: boolean } | null
+  /** The case's operating theatre and the site's theatres; null while the site does not use them. */
+  theatre?: CaseTheatreView | null
+  theatres?: OperatingTheatre[] | null
   locale: string
   sessionUserId: string
   sessionRole: string
@@ -61,19 +66,27 @@ export function PreopSummaryView({ caseId, data, locale, sessionUserId, sessionR
   const [printedAt] = useState(() => new Date())
   const cancelled = data.status === "CANCELLED"
   const canWrite = data.userId === sessionUserId && data.status !== "COMPLETE" && !cancelled
-  // The dashboard row's menu (2026-12-11), here too: the planned date, the nurses and cancelling the procedure,
-  // by the same rules as on the dashboard. A nurse account places nurses only.
+  const consent = data.preopDocuments?.consentEnabled === true
+  // Every action of the case is in one menu (2026-12-11), "Start intraop" alone beside it: editing the preop, printing,
+  // handing over, the theatre, the planned date, the nurses, the team and cancelling the procedure, by the dashboard's
+  // rules. A nurse account places nurses only.
   const nurse = isNurseAccountRole(sessionRole)
   const writes = data.status !== "COMPLETE" && (capabilities?.canWrite ?? data.userId === sessionUserId)
   const canPlan = writes && !nurse && !cancelled
   const canAssignNurses = !cancelled && data.status !== "COMPLETE" && capabilities?.canAssignNurses === true
-  const caseMenu = canPlan || canAssignNurses || (writes && !nurse) ? (
-    <CaseRowMenu caseId={caseId} locale={locale} label={T.actions} plannedSurgeryDate={data.plannedSurgeryDate?.slice(0, 10) ?? null} canPlan={canPlan} canAssignNurses={canAssignNurses}>
+  const item = "flex w-full min-h-11 items-center gap-2 rounded-lg px-3 text-left text-sm font-semibold hover:bg-slate-100 dark:hover:bg-[#2a2a2a]"
+  const caseMenu = (
+    <CaseRowMenu caseId={caseId} locale={locale} label={T.actions} plannedSurgeryDate={data.plannedSurgeryDate?.slice(0, 10) ?? null} canPlan={canPlan} canAssignNurses={canAssignNurses}
+      leading={<>
+        {canWrite ? <Link role="menuitem" className={item} href={`/cases/new?continue=${encodeURIComponent(caseId)}&step=0`} data-testid="preop-summary-edit"><Pencil className="h-4 w-4" /> {T.editPreop}</Link> : null}
+        <Link role="menuitem" className={item} href={`/cases/${encodeURIComponent(caseId)}/preop-summary/print`} data-testid="preop-summary-open-print"><FileText className="h-4 w-4" /> {consent ? T.printWithConsent : T.print}</Link>
+        <HandoverButton caseId={caseId} caseOwnerId={data.userId} sessionUserId={sessionUserId} sessionRole={sessionRole} caseStatus={data.status} onTransferred={() => router.refresh()} />
+        {theatres && theatre && !cancelled ? <TheatreButton caseId={caseId} theatre={theatre} theatres={theatres} /> : null}
+      </>}>
       {writes && !nurse && !cancelled ? <CancelProcedureButton caseId={caseId} inactive={!cancellationAllowed(data)} /> : null}
       {writes && !nurse && cancelled ? <UndoCancellationButton caseId={caseId} /> : null}
     </CaseRowMenu>
-  ) : null
-  const consent = data.preopDocuments?.consentEnabled === true
+  )
   // With the case panel on (the account's layout, as on preop, intraop and postop) the summary has it too (10.9.0): where the case
   // is, the patient's key facts with the allergy warning, and the way on, instead of a page with no navigation.
   const [caseLayout] = useCaseLayout()
@@ -111,23 +124,7 @@ export function PreopSummaryView({ caseId, data, locale, sessionUserId, sessionR
           <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5 max-w-xl">{canWrite ? T.hint : T.handedOn}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {canWrite ? (
-            <Link href={`/cases/new?continue=${encodeURIComponent(caseId)}&step=0`}>
-              <Button variant="outline" size="sm" className="gap-1.5" data-testid="preop-summary-edit"><Pencil className="h-4 w-4" /> {T.editPreop}</Button>
-            </Link>
-          ) : null}
-          <HandoverButton
-            caseId={caseId}
-            caseOwnerId={data.userId}
-            sessionUserId={sessionUserId}
-            sessionRole={sessionRole}
-            caseStatus={data.status}
-            onTransferred={() => router.refresh()}
-          />
           {caseMenu}
-          <Link href={`/cases/${encodeURIComponent(caseId)}/preop-summary/print`}>
-            <Button variant="outline" size="sm" className="gap-1.5" data-testid="preop-summary-open-print"><FileText className="h-4 w-4" /> {consent ? T.printWithConsent : T.print}</Button>
-          </Link>
           {canWrite ? (
             <Link href={`/cases/new?continue=${encodeURIComponent(caseId)}&step=1`}>
               <Button size="sm" className="gap-1.5 bg-blue-600 hover:bg-blue-700 text-white" data-testid="preop-summary-start-intraop">{T.startIntraop} <ArrowRight className="h-4 w-4" /></Button>

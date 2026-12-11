@@ -74,3 +74,28 @@ describe("the case menu on the summary (2026-12-11)", () => {
     expect(screen.queryByTestId("preop-summary-start-intraop")).toBeNull()
   })
 })
+
+describe("one menu for every action (2026-12-11)", () => {
+  it("holds editing, printing, handing over and the theatre; Start intraop stays beside it", () => {
+    layout.sidebar = false
+    render(<PreopSummaryView caseId="c1" data={data} locale="en" sessionUserId="u1" sessionRole="MEMBER" capabilities={{ canWrite: true }}
+      theatre={{ id: null, name: null, changeable: true }} theatres={[{ id: "t1", name: "Theatre 1" }] as never} />)
+    expect([...document.querySelectorAll("a")].map(link => link.getAttribute("href"))).not.toContain("/cases/new?continue=c1&step=0")
+    expect(screen.getByTestId("preop-summary-start-intraop")).toBeTruthy()
+    fireEvent.click(screen.getByTestId("case-row-menu"))
+    const menu = screen.getByRole("menu")
+    const links = [...menu.querySelectorAll("a")].map(link => link.getAttribute("href"))
+    expect(links).toEqual(["/cases/new?continue=c1&step=0", "/cases/c1/preop-summary/print"])
+    expect(menu.querySelector("[data-testid=theatre-button]")).toBeTruthy()
+  })
+
+  it("keeps the menu open while the theatre list is used", () => {
+    layout.sidebar = false
+    render(<PreopSummaryView caseId="c1" data={data} locale="en" sessionUserId="u1" sessionRole="MEMBER" capabilities={{ canWrite: true }}
+      theatre={{ id: null, name: null, changeable: true }} theatres={[{ id: "t1", name: "Theatre 1" }] as never} />)
+    fireEvent.click(screen.getByTestId("case-row-menu"))
+    fireEvent.click(screen.getByTestId("theatre-button"))
+    fireEvent.pointerDown(screen.getByTestId("theatre-menu"))
+    expect(screen.getByRole("menu")).toBeTruthy()
+  })
+})
