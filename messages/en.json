@@ -2650,7 +2650,7 @@
     "fastedFrom": "{category}: last {last}, fasted from {fasted}",
     "nextDay": "next day",
     "risksTitle": "Aspiration risk",
-    "risksNone": "None found in the record",
+    "risksNone": "No record of increased risk of aspiration of gastric contents",
     "risksFromRecord": "Read from the diagnoses, comorbidities, home medications and the pregnancy question.",
     "fullStomach": "Full stomach – RSI",
     "because": "Because: {reasons}",
