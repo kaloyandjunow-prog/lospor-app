@@ -857,7 +857,7 @@
       "privacy": "Privacy & Data"
     },
     "theme": "Theme",
-    "smartFunctionsDesc": "Account-wide SPS and section-layout settings",
+    "smartFunctionsDesc": "Account-wide SPS settings",
     "profileAccountDesc": "Profile, institution and account identity",
     "clinicalDefaultsDesc": "Account-wide defaults used when a new intraoperative case opens",
     "language": "Language",
