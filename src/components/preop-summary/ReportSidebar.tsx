@@ -53,7 +53,23 @@ export function ReportSidebar({ facts, caseCode, locale }: { facts: SummaryFacts
       ) : null}
 
       <Block title={L.npo}>
-        {facts.fasting.length > 0 ? (
+        {facts.fullStomach.length > 0 ? (
+          <div className="mb-1.5 border-2 border-black px-1.5 py-1" data-testid="preop-summary-full-stomach">
+            <div className="text-[12px] font-extrabold uppercase leading-tight">{facts.R.fullStomach}</div>
+            <div className="text-[10px] leading-snug">{facts.fullStomach.join(", ")}</div>
+          </div>
+        ) : null}
+        {facts.intakeUnknown ? <div className="font-extrabold" data-testid="preop-summary-intake-unknown">{facts.R.intakeUnknown}</div> : null}
+        {facts.fastedFrom.length > 0 ? (
+          <div className="flex flex-col gap-1" data-testid="preop-summary-fasted-from">
+            {facts.fastedFrom.map(row => (
+              <div key={row.category} className="leading-tight">
+                <span className="text-[11px] text-slate-700">{L.fastingCategories[row.category] ?? row.category}: {row.lastClock}</span>
+                <div className="text-[12px] font-extrabold">{facts.R.fastedFrom} {row.fastedClock}{row.nextDay ? <span className="text-[10px] font-normal"> ({facts.R.nextDay})</span> : null}</div>
+              </div>
+            ))}
+          </div>
+        ) : facts.intakeUnknown ? null : facts.fasting.length > 0 ? (
           <div className="flex flex-col gap-1" data-testid="preop-summary-fasting">
             {facts.fasting.map(row => (
               <div key={row.category} className="flex items-baseline gap-2">

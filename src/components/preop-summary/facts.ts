@@ -14,6 +14,8 @@ import { specialtyLabel } from "@lospor/core/nhis-specialties"
 import { holdHoursText, medicationInstructionText, wardOrderText, type PreopMedicationInstruction, type PreopWardOrder } from "@lospor/core/preop-orders"
 import { premedicationEntries } from "@lospor/core/premedication"
 import { getLabByName, getLabSeverity, parseLabValue, suppliedRange, type LabResult } from "@lospor/core/labs"
+import { ASPIRATION_RISK_LABELS, fastedFromTimes, fastingOrderText, fastingPolicyFor, fullStomachReasons, type FastingIntake } from "@lospor/core/fasting"
+import { resolvedTimeZone } from "@lospor/core/intraop-time"
 import { reportLabels } from "./report-labels"
 import { displayOptionEntry } from "@/lib/clinical-display"
 import type { CaseDetail } from "@/types/case-detail"
@@ -26,6 +28,8 @@ export type PreopSummaryData = CaseDetail & {
   user?: { name: string; title?: string | null } | null
   preopDocuments?: PreopDocumentsResponse | null
   preopQuestionnaire?: PreopQuestionnaireItem[] | null
+  /** The hospital's own fasting minimums (10.14.0), for an emergency's "fasted from". */
+  fastingMinimumHours?: Partial<Record<string, number>> | null
 }
 
 export type Tag = { label?: string; code?: string }
@@ -49,6 +53,30 @@ export function listOfLabels(raw: unknown): Tag[] {
 }
 
 const personName = titledName
+
+/**
+ * Nil by mouth on the sheet (10.14.0): a planned case's order (also in words
+ * for the ward), or an emergency's last intakes with from when it counts as
+ * fasted; and the full-stomach reasons, whichever it is.
+ */
+function fastingFacts(data: PreopSummaryData, lang: "en" | "bg", zone: string | null) {
+  const p = data.preop
+  // The API keeps only one population's assignment, so whichever is filled is the case's.
+  const assignments = (p?.pediatricFasting?.length ? p.pediatricFasting : p?.adultFasting) ?? []
+  const population = data.clinicalMode === "PEDIATRIC" || (p?.pediatricFasting?.length ?? 0) > 0 ? "PEDIATRIC" : "ADULT"
+  const emergency = p?.emergencySurgery === true
+  const policy = fastingPolicyFor(population, data.fastingMinimumHours)
+  // An emergency prints its record. One without a record (a case from before
+  // 10.14.0, or nothing entered yet) still prints any order it holds.
+  const record = emergency && ((p?.fastingIntake?.length ?? 0) > 0 || p?.fastingIntakeUnknown === true)
+  return {
+    fasting: record ? [] : assignments,
+    fastingOrder: record ? "" : fastingOrderText(assignments as never, lang),
+    fastedFrom: record ? fastedFromTimes((p?.fastingIntake ?? []) as FastingIntake[], policy, zone ?? resolvedTimeZone()) : [],
+    intakeUnknown: record && p?.fastingIntakeUnknown === true,
+    fullStomach: fullStomachReasons({ emergency, intakeUnknown: p?.fastingIntakeUnknown, risks: p?.aspirationRiskFactors }).map(key => ASPIRATION_RISK_LABELS[key][lang]),
+  }
+}
 
 /**
  * What every layout prints about the case, worked out once: the sheets only
@@ -166,7 +194,7 @@ export function summaryFacts(data: PreopSummaryData, locale: string, printedAt: 
     examReport: text?.physicalExamReport?.trim() || null,
     notes: text?.notes?.trim() || null,
     R,
-    fasting: p?.pediatricFasting ?? [],
+    ...fastingFacts(data, lang, zone),
     orders,
     medicationOrders,
     premedication,

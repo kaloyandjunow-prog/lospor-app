@@ -31,6 +31,10 @@ export const REPORT_LABELS = {
     premed: "Premedication",
     orders: "Orders",
     notes: "Notes",
+    fullStomach: "Full stomach – RSI",
+    intakeUnknown: "Last intake unknown",
+    fastedFrom: "fasted from",
+    nextDay: "next day",
   },
   bg: {
     patient: "Пациент",
@@ -61,6 +65,10 @@ export const REPORT_LABELS = {
     premed: "Премедикация",
     orders: "Назначения",
     notes: "Бележки",
+    fullStomach: "Пълен стомах – RSI",
+    intakeUnknown: "Последният прием е неизвестен",
+    fastedFrom: "на гладно от",
+    nextDay: "на следващия ден",
   },
 } as const
 

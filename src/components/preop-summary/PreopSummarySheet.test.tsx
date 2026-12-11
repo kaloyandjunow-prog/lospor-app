@@ -331,3 +331,29 @@ describe("the report layout (2026-12-11)", () => {
     expect(headings).toEqual(["I. Diagnosis and operation", "II. Conclusion"])
   })
 })
+
+describe("nil by mouth on the sheet (10.14.0)", () => {
+  it("prints an adult's order in the side column and in words for the ward", () => {
+    render(<PreopSummarySheet locale="bg" printedAt={PRINTED} data={data({ adultFasting: [{ category: "CLEAR_FLUIDS", hoursBefore: 2 }, { category: "LIGHT_MEAL", hoursBefore: 6 }] }, { clinicalMode: "ADULT" })} />)
+    expect(screen.getByTestId("preop-summary-fasting").textContent).toContain("6 hЛека храна")
+    expect(screen.getByTestId("preop-summary-fasting-order").textContent).toContain("Бистри течности: 2 h преди операцията")
+    expect(screen.queryByTestId("preop-summary-full-stomach")).toBeNull()
+  })
+
+  it("prints an emergency's last intake, from when it is fasted, and a full stomach", () => {
+    render(<PreopSummarySheet locale="bg" printedAt={PRINTED} data={data({
+      emergencySurgery: true, adultFasting: [{ category: "CLEAR_FLUIDS", hoursBefore: 2 }],
+      fastingIntake: [{ category: "CLEAR_FLUIDS", lastAt: "2026-12-11T04:00:00.000Z" }], aspirationRiskFactors: ["GLP1_AGONIST"],
+    }, { clinicalMode: "ADULT" })} />)
+    expect(screen.getByTestId("preop-summary-fasted-from").textContent).toContain("06:00")
+    expect(screen.getByTestId("preop-summary-fasted-from").textContent).toContain("на гладно от 08:00")
+    expect(screen.getByTestId("preop-summary-full-stomach").textContent).toContain("Пълен стомах – RSI")
+    expect(screen.queryByTestId("preop-summary-fasting-order")).toBeNull()
+  })
+
+  it("prints that nobody knows the last intake", () => {
+    render(<PreopSummarySheet locale="bg" printedAt={PRINTED} data={data({ emergencySurgery: true, fastingIntakeUnknown: true }, { clinicalMode: "ADULT" })} />)
+    expect(screen.getByTestId("preop-summary-intake-unknown").textContent).toBe("Последният прием е неизвестен")
+    expect(screen.queryByTestId("preop-summary-fasting-pen")).toBeNull()
+  })
+})

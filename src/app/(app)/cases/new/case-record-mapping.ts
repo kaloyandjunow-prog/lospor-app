@@ -227,6 +227,10 @@ export function dbPreopToForm(
     pediatricFasting: Array.isArray(p.pediatricFasting)
       ? p.pediatricFasting as PreopData["pediatricFasting"]
       : [],
+    adultFasting: Array.isArray(p.adultFasting) ? p.adultFasting as PreopData["adultFasting"] : [],
+    fastingIntake: Array.isArray(p.fastingIntake) ? p.fastingIntake as PreopData["fastingIntake"] : [],
+    fastingIntakeUnknown: typeof p.fastingIntakeUnknown === "boolean" ? p.fastingIntakeUnknown : null,
+    aspirationRiskFactors: Array.isArray(p.aspirationRiskFactors) ? p.aspirationRiskFactors as string[] : [],
     preopWardOrders: Array.isArray(p.preopWardOrders)
       ? p.preopWardOrders as PreopData["preopWardOrders"]
       : [],

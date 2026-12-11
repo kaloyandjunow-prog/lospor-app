@@ -99,6 +99,10 @@ function reportParts(facts: SummaryFacts, dense: boolean): Part[] {
 function wardRows(facts: SummaryFacts): ReactNode[] {
   const { R, medicationOrders, premedication, orders } = facts
   const rows: ReactNode[] = []
+  // A planned case's nil-by-mouth order, in words, for the ward (10.14.0).
+  if (facts.fastingOrder) rows.push(
+    <Row key="npo" label={facts.L.npo} testId="preop-summary-fasting-order"><b>{facts.fastingOrder}</b></Row>,
+  )
   if (medicationOrders.all.length > 0) rows.push(
     <Row key="meds" label={R.medications} testId="preop-summary-medication-instructions">
       <ul>{medicationOrders.all.map((line, index) => <li key={index}>{line}</li>)}</ul>
