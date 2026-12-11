@@ -16,10 +16,17 @@ export default async function PreopSummaryPage({ params }: { params: Promise<{ i
   const session = await getLiveSession()
   if (!session?.user?.id) redirect(loginUrlForCallback(`/cases/${encodeURIComponent(id)}/preop-summary`))
 
-  const response = await apiServerFetch(`/v1/cases/${encodeURIComponent(id)}/print-data`)
+  // The case read only for what the reader may do (the case menu); the summary works without it.
+  const [response, detail] = await Promise.all([
+    apiServerFetch(`/v1/cases/${encodeURIComponent(id)}/print-data`),
+    apiServerFetch(`/v1/cases/${encodeURIComponent(id)}`).catch(() => null),
+  ])
   if (response.status === 404 || response.status === 403) notFound()
   if (!response.ok) throw new Error(`Unable to load the preop summary (${response.status})`)
-  const data = await response.json() as PreopSummaryData & { userId: string; status: string }
+  const data = await response.json() as PreopSummaryData & { userId: string; status: string; plannedSurgeryDate?: string | null }
+  const capabilities = detail?.ok
+    ? ((await detail.json().catch(() => null)) as { capabilities?: { canWrite?: boolean; canAssignNurses?: boolean } } | null)?.capabilities ?? null
+    : null
   if (!data.preopDocuments?.summaryEnabled) redirect(`/cases/new?continue=${encodeURIComponent(id)}&step=1`)
 
   return (
@@ -29,6 +36,7 @@ export default async function PreopSummaryPage({ params }: { params: Promise<{ i
       locale={await getLocale()}
       sessionUserId={session.user.id}
       sessionRole={session.user.role}
+      capabilities={capabilities}
     />
   )
 }

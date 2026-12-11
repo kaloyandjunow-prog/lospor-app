@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen } from "@testing-library/react"
+import { fireEvent, render, screen } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
 
 const layout = vi.hoisted(() => ({ sidebar: true }))
@@ -44,5 +44,33 @@ describe("the preoperative summary page (10.9.0)", () => {
     layout.sidebar = true
     render(<PreopSummaryView caseId="c1" data={{ ...(data as object), userId: "someone-else" } as never} locale="en" sessionUserId="u1" sessionRole="MEMBER" />)
     expect(screen.queryByTestId("preop-summary-sidebar-start")).toBeNull()
+  })
+})
+
+describe("the case menu on the summary (2026-12-11)", () => {
+  it("offers the planned date, the nurses and cancelling the procedure to the case's doctor", () => {
+    layout.sidebar = false
+    render(<PreopSummaryView caseId="c1" data={data} locale="en" sessionUserId="u1" sessionRole="MEMBER" capabilities={{ canWrite: true, canAssignNurses: true }} />)
+    fireEvent.click(screen.getByTestId("case-row-menu"))
+    expect(screen.getByTestId("case-row-planned-date")).toBeTruthy()
+    expect(screen.getByTestId("case-row-nurses")).toBeTruthy()
+    expect(screen.getByTestId("cancel-procedure")).toBeTruthy()
+  })
+
+  it("gives a nurse account the nurses only", () => {
+    layout.sidebar = false
+    render(<PreopSummaryView caseId="c1" data={data} locale="en" sessionUserId="n1" sessionRole="ANAESTHESIA_SENIOR_NURSE" capabilities={{ canWrite: true, canAssignNurses: true }} />)
+    fireEvent.click(screen.getByTestId("case-row-menu"))
+    expect(screen.getByTestId("case-row-nurses")).toBeTruthy()
+    expect(screen.queryByTestId("case-row-planned-date")).toBeNull()
+    expect(screen.queryByTestId("cancel-procedure")).toBeNull()
+  })
+
+  it("offers to undo a cancelled procedure, and no way on into intraop", () => {
+    layout.sidebar = false
+    render(<PreopSummaryView caseId="c1" data={{ ...(data as object), status: "CANCELLED" } as never} locale="en" sessionUserId="u1" sessionRole="MEMBER" capabilities={{ canWrite: true }} />)
+    fireEvent.click(screen.getByTestId("case-row-menu"))
+    expect(screen.getByTestId("undo-cancellation")).toBeTruthy()
+    expect(screen.queryByTestId("preop-summary-start-intraop")).toBeNull()
   })
 })

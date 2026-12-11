@@ -6,6 +6,10 @@ import { useRouter } from "next/navigation"
 import { ArrowLeft, ArrowRight, FileText, Pencil } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { HandoverButton } from "@/components/HandoverButton"
+import { CaseRowMenu } from "@/components/CaseRowMenu"
+import { CancelProcedureButton, UndoCancellationButton } from "@/components/CancelProcedureButton"
+import { cancellationAllowed } from "@lospor/core/case-cancellation"
+import { isNurseAccountRole } from "@lospor/core/clinical-roles"
 import { PreopSummaryFirstPage } from "./PreopDocumentPages"
 import { CaseSidebar, sidebarPatientOf } from "@/components/forms/CaseSidebar"
 import { useCaseLayout } from "@/hooks/useCaseLayout"
@@ -22,6 +26,7 @@ const TXT = {
     startIntraop: "Start intraop",
     sidebarTitle: "This case",
     handedOn: "This case is now with a colleague. You can still read and print it.",
+    actions: "Case actions",
   },
   bg: {
     title: "Предоперативно обобщение",
@@ -33,6 +38,7 @@ const TXT = {
     startIntraop: "Започни интраоперативния етап",
     sidebarTitle: "Този случай",
     handedOn: "Случаят вече е при колега. Можете да го четете и отпечатвате.",
+    actions: "Действия със случая",
   },
 }
 
@@ -41,9 +47,11 @@ const TXT = {
  * sheet itself below, exactly as it prints. Write actions (edit, start
  * intraop) show only while the case is the reader's to write.
  */
-export function PreopSummaryView({ caseId, data, locale, sessionUserId, sessionRole }: {
+export function PreopSummaryView({ caseId, data, locale, sessionUserId, sessionRole, capabilities = null }: {
   caseId: string
-  data: PreopSummaryData & { userId: string; status: string }
+  data: PreopSummaryData & { userId: string; status: string; plannedSurgeryDate?: string | null }
+  /** What the reader may do with the case, from the case read; null when it could not be read. */
+  capabilities?: { canWrite?: boolean; canAssignNurses?: boolean } | null
   locale: string
   sessionUserId: string
   sessionRole: string
@@ -51,7 +59,20 @@ export function PreopSummaryView({ caseId, data, locale, sessionUserId, sessionR
   const T = locale === "bg" ? TXT.bg : TXT.en
   const router = useRouter()
   const [printedAt] = useState(() => new Date())
-  const canWrite = data.userId === sessionUserId && data.status !== "COMPLETE"
+  const cancelled = data.status === "CANCELLED"
+  const canWrite = data.userId === sessionUserId && data.status !== "COMPLETE" && !cancelled
+  // The dashboard row's menu (2026-12-11), here too: the planned date, the nurses and cancelling the procedure,
+  // by the same rules as on the dashboard. A nurse account places nurses only.
+  const nurse = isNurseAccountRole(sessionRole)
+  const writes = data.status !== "COMPLETE" && (capabilities?.canWrite ?? data.userId === sessionUserId)
+  const canPlan = writes && !nurse && !cancelled
+  const canAssignNurses = !cancelled && data.status !== "COMPLETE" && capabilities?.canAssignNurses === true
+  const caseMenu = canPlan || canAssignNurses || (writes && !nurse) ? (
+    <CaseRowMenu caseId={caseId} locale={locale} label={T.actions} plannedSurgeryDate={data.plannedSurgeryDate?.slice(0, 10) ?? null} canPlan={canPlan} canAssignNurses={canAssignNurses}>
+      {writes && !nurse && !cancelled ? <CancelProcedureButton caseId={caseId} inactive={!cancellationAllowed(data)} /> : null}
+      {writes && !nurse && cancelled ? <UndoCancellationButton caseId={caseId} /> : null}
+    </CaseRowMenu>
+  ) : null
   const consent = data.preopDocuments?.consentEnabled === true
   // With the case panel on (the account's layout, as on preop, intraop and postop) the summary has it too (10.9.0): where the case
   // is, the patient's key facts with the allergy warning, and the way on, instead of a page with no navigation.
@@ -103,6 +124,7 @@ export function PreopSummaryView({ caseId, data, locale, sessionUserId, sessionR
             caseStatus={data.status}
             onTransferred={() => router.refresh()}
           />
+          {caseMenu}
           <Link href={`/cases/${encodeURIComponent(caseId)}/preop-summary/print`}>
             <Button variant="outline" size="sm" className="gap-1.5" data-testid="preop-summary-open-print"><FileText className="h-4 w-4" /> {consent ? T.printWithConsent : T.print}</Button>
           </Link>
