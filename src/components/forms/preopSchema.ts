@@ -175,7 +175,6 @@ export const schema = z.object({
     lastAt: z.string(),
   })).default([]),
   fastingIntakeUnknown: z.boolean().nullable().optional(),
-  aspirationRiskFactors: z.array(z.string()).default([]),
 
   // Vitals
   bpSystolic: preopNumber("bpSystolic").nullable().optional(),

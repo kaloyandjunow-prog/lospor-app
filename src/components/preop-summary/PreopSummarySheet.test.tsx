@@ -343,7 +343,7 @@ describe("nil by mouth on the sheet (10.14.0)", () => {
   it("prints an emergency's last intake, from when it is fasted, and a full stomach", () => {
     render(<PreopSummarySheet locale="bg" printedAt={PRINTED} data={data({
       emergencySurgery: true, adultFasting: [{ category: "CLEAR_FLUIDS", hoursBefore: 2 }],
-      fastingIntake: [{ category: "CLEAR_FLUIDS", lastAt: "2026-12-11T04:00:00.000Z" }], aspirationRiskFactors: ["GLP1_AGONIST"],
+      fastingIntake: [{ category: "CLEAR_FLUIDS", lastAt: "2026-12-11T04:00:00.000Z" }], currentMedications: [{ label: "Семаглутид", atcCode: "A10BJ06" }],
     }, { clinicalMode: "ADULT" })} />)
     expect(screen.getByTestId("preop-summary-fasted-from").textContent).toContain("06:00")
     expect(screen.getByTestId("preop-summary-fasted-from").textContent).toContain("на гладно от 08:00")

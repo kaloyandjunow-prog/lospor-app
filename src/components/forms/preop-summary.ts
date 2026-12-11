@@ -45,7 +45,9 @@ export type PreopSummary = {
   adultFasting?: { category: string; hoursBefore: number }[] | null
   fastingIntake?: { category: string; lastAt: string }[] | null
   fastingIntakeUnknown?: boolean | null
-  aspirationRiskFactors?: string[] | null
+  /** Read for the aspiration-risk factors (10.14.0). */
+  diagnoses?: { label: string; code?: string }[] | null
+  pregnant?: boolean | null
   /** The premedication ordered at the preop visit; the record's premedication starts from it. */
   premedicationOrders?: PremedicationOrders | null
   /** Technique codes planned at the preop visit (Core preop-plan). */

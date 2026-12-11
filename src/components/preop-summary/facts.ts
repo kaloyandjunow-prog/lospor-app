@@ -14,7 +14,7 @@ import { specialtyLabel } from "@lospor/core/nhis-specialties"
 import { holdHoursText, medicationInstructionText, wardOrderText, type PreopMedicationInstruction, type PreopWardOrder } from "@lospor/core/preop-orders"
 import { premedicationEntries } from "@lospor/core/premedication"
 import { getLabByName, getLabSeverity, parseLabValue, suppliedRange, type LabResult } from "@lospor/core/labs"
-import { ASPIRATION_RISK_LABELS, fastingOrderText, fastingOverview } from "@lospor/core/fasting"
+import { ASPIRATION_RISK_LABELS, fastingOrderText, fastingOverview, pregnancyOnRecord } from "@lospor/core/fasting"
 import { resolvedTimeZone } from "@lospor/core/intraop-time"
 import { reportLabels } from "./report-labels"
 import { displayOptionEntry } from "@/lib/clinical-display"
@@ -60,7 +60,15 @@ const personName = titledName
  * fasted; and the full-stomach reasons, whichever it is.
  */
 function fastingFacts(data: PreopSummaryData, lang: "en" | "bg", zone: string | null) {
-  const overview = fastingOverview(data.preop ? { ...data.preop, clinicalMode: data.clinicalMode } : null, { timeZone: zone ?? resolvedTimeZone(), hospitalHours: data.fastingMinimumHours })
+  const p = data.preop
+  // The record the aspiration-risk factors are read from, as the sheet reads it; the pregnancy answer from its questionnaire.
+  const record = p ? {
+    ...p, clinicalMode: data.clinicalMode,
+    diagnoses: listOfLabels(p.diagnosesJson).length > 0 ? listOfLabels(p.diagnosesJson) : listOfLabels(p.diagnosis),
+    comorbidities: listOfLabels(p.comorbidities),
+    currentMedications: listOfLabels(p.currentMedications),
+  } : null
+  const overview = fastingOverview(record, { timeZone: zone ?? resolvedTimeZone(), hospitalHours: data.fastingMinimumHours, pregnant: pregnancyOnRecord(data.preopQuestionnaire) })
   return {
     fasting: overview.order,
     fastingOrder: fastingOrderText(overview.order, lang),

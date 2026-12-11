@@ -138,7 +138,7 @@ export function PreopForm({ defaultValues, onSubmit, onAutoSave, layoutMode = "s
       // had measured -- indistinguishable, in the stored record, from readings
       // that were. An unrecorded observation must stay unrecorded.
       comorbidities: [], diagnoses: [], procedures: [], currentMedications: [], allergyDetails: [],
-      pediatricFasting: [], adultFasting: [], fastingIntake: [], aspirationRiskFactors: [],
+      pediatricFasting: [], adultFasting: [], fastingIntake: [],
       ...Object.fromEntries(Object.entries(defaultValues ?? {}).filter(([, v]) => v !== undefined && v !== null)),
     },
   })

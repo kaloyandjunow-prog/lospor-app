@@ -14,7 +14,7 @@ import { NilByMouthSection } from "./NilByMouthSection"
 
 let values: () => Partial<PreopData>
 function Harness({ defaults, population = "ADULT", hospitalHours }: { defaults?: Partial<PreopData>; population?: "ADULT" | "PEDIATRIC"; hospitalHours?: Partial<Record<string, number>> }) {
-  const { control, setValue, getValues } = useForm<PreopData>({ defaultValues: { fastingIntake: [], aspirationRiskFactors: [], adultFasting: [], pediatricFasting: [], ...defaults } as PreopData })
+  const { control, setValue, getValues } = useForm<PreopData>({ defaultValues: { fastingIntake: [], adultFasting: [], pediatricFasting: [], ...defaults } as PreopData })
   useEffect(() => { values = () => getValues() })
   return <NilByMouthSection control={control} setValue={setValue} population={population} hospitalHours={hospitalHours} />
 }
@@ -69,12 +69,25 @@ describe("nil by mouth for an emergency (10.14.0)", () => {
   })
 })
 
-describe("aspiration risk ticks (10.14.0)", () => {
-  it("suggests what the record shows, and a tick brings the full-stomach warning", () => {
-    render(<Harness defaults={{ currentMedications: [{ label: "Semaglutide", atcCode: "A10BJ06" }] } as never} />)
-    expect(screen.getByTestId("risk-GLP1_AGONIST").textContent).toContain("suggested")
-    fireEvent.click(screen.getByTestId("risk-GLP1_AGONIST").querySelector("input")!)
-    expect(values().aspirationRiskFactors).toEqual(["GLP1_AGONIST"])
+describe("aspiration risk from the record (10.14.0)", () => {
+  it("lists what the diagnoses, home medications and pregnancy answer show, with no boxes to tick", () => {
+    const { container } = render(<Harness defaults={{
+      currentMedications: [{ label: "Semaglutide", atcCode: "A10BJ06" }],
+      comorbidities: [{ label: "ГЕРБ", code: "K21.9" }],
+      preopAnswers: [{ stableKey: "A13_PREGNANCY", state: "YES", optionKey: null }],
+    } as never} />)
+    const list = screen.getByTestId("aspiration-risks")
+    expect(list.querySelectorAll("input[type=checkbox]")).toHaveLength(0)
+    expect(screen.getByTestId("risk-GLP1_AGONIST")).toBeTruthy()
+    expect(screen.getByTestId("risk-GERD_HIATAL_HERNIA")).toBeTruthy()
+    expect(screen.getByTestId("risk-PREGNANCY")).toBeTruthy()
     expect(screen.getByTestId("full-stomach")).toBeTruthy()
+    expect(container.querySelector("[data-testid=risk-OPIOIDS]")).toBeNull()
+  })
+
+  it("says none were found when the record shows none, and gives no warning for a planned case", () => {
+    render(<Harness />)
+    expect(screen.getByTestId("aspiration-risks").textContent).toContain("risksNone")
+    expect(screen.queryByTestId("full-stomach")).toBeNull()
   })
 })

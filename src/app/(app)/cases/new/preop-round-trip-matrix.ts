@@ -88,7 +88,6 @@ export const MATRIX: Record<string, RoundTrip> = {
     adultFasting: [{ category: "FATTY_MEAL", hoursBefore: 8, policyId: "ASA_ESAIC_ADULT_FASTING", policyVersion: "2017" }],
     fastingIntake: [{ category: "CLEAR_FLUIDS", lastAt: "2026-12-11T20:30:00.000Z" }],
     fastingIntakeUnknown: true,
-    aspirationRiskFactors: ["OPIOIDS"],
     plannedAnaesthesia: { techniques: ["GENERAL_TIVA", "BLOCK_ESP"], airwayDevices: ["LMA"], airwayTools: [], vascularAccesses: [{ site: "ART_RADIAL" }], postopVentilation: false },
     bpSystolic: 96, bpDiastolic: 54, heartRate: 128, spO2: 97,
     temperature: 36.8, respiratoryRate: 24,

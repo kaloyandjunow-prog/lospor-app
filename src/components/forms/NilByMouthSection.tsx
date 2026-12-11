@@ -5,14 +5,15 @@ import { useWatch, type Control, type UseFormSetValue } from "react-hook-form"
 import { useLocale, useTranslations } from "next-intl"
 import {
   ASPIRATION_RISK_LABELS,
-  ASPIRATION_RISK_TICKS,
+  ASPIRATION_RISK_FACTORS,
   fastedFromTimes,
   fastingCategoriesFor,
   fastingPolicyFor,
   fastingOrderText,
   fullStomachReasons,
   lastIntakeInstant,
-  suggestedAspirationRisks,
+  aspirationRisksOnRecord,
+  pregnancyOnRecord,
   type FastingCategory,
   type FastingIntake,
   type FastingPopulation,
@@ -39,20 +40,20 @@ export function NilByMouthSection({ control, setValue, population, hospitalHours
   const t = useTranslations("fasting")
   const tp = useTranslations("pediatric")
   const locale = useLocale() === "bg" ? "bg" : "en"
-  const [emergency, intakes, unknown, risks, assignments, diagnoses, comorbidities, medications, answers] = useWatch({
+  const [emergency, intakes, unknown, assignments, diagnoses, comorbidities, medications, answers] = useWatch({
     control,
-    name: ["emergencySurgery", "fastingIntake", "fastingIntakeUnknown", "aspirationRiskFactors",
+    name: ["emergencySurgery", "fastingIntake", "fastingIntakeUnknown",
       policy.population === "PEDIATRIC" ? "pediatricFasting" : "adultFasting", "diagnoses", "comorbidities", "currentMedications", "preopAnswers"],
   })
   const zone = useMemo(() => resolvedTimeZone() ?? "UTC", [])
-  const suggested = useMemo(() => new Set(suggestedAspirationRisks({
+  // Read from the record, never ticked: a diagnosis, a home medication or the pregnancy answer.
+  const risks = useMemo(() => aspirationRisksOnRecord({
     diagnoses: diagnoses as never,
     comorbidities: comorbidities as never,
     medications: medications as never,
-    pregnant: (answers ?? []).some(answer => answer.stableKey === "A13_PREGNANCY" && answer.state === "YES"),
-  })), [diagnoses, comorbidities, medications, answers])
-  const ticked = new Set(risks ?? [])
-  const reasons = fullStomachReasons({ emergency: emergency === true, intakeUnknown: unknown === true, risks: risks ?? [] })
+    pregnant: pregnancyOnRecord(answers),
+  }), [diagnoses, comorbidities, medications, answers])
+  const reasons = fullStomachReasons({ emergency: emergency === true, intakeUnknown: unknown === true, risks })
   const rows = (intakes ?? []) as FastingIntake[]
   const byCategory = new Map(rows.map(row => [row.category, row]))
   const fasted = fastedFromTimes(rows, policy, zone)
@@ -63,10 +64,6 @@ export function NilByMouthSection({ control, setValue, population, hospitalHours
     const lastAt = hhmm ? lastIntakeInstant(hhmm, new Date(), zone) : null
     setValue("fastingIntake", (lastAt ? [...others, { category, lastAt }] : others) as never, { shouldDirty: true })
     if (lastAt && unknown) setValue("fastingIntakeUnknown", null, { shouldDirty: true })
-  }
-  function toggleRisk(key: string) {
-    const next = ticked.has(key) ? [...ticked].filter(item => item !== key) : [...ticked, key]
-    setValue("aspirationRiskFactors", ASPIRATION_RISK_TICKS.map(item => item.key).filter(item => next.includes(item)), { shouldDirty: true })
   }
 
   return <div className="space-y-4" data-testid="nil-by-mouth">
@@ -105,13 +102,12 @@ export function NilByMouthSection({ control, setValue, population, hospitalHours
 
     <div data-testid="aspiration-risks">
       <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500">{t("risksTitle")}</p>
-      <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
-        {ASPIRATION_RISK_TICKS.map(item => <label key={item.key} className="flex min-h-11 items-center gap-2 text-sm text-slate-700 dark:text-slate-200" data-testid={`risk-${item.key}`}>
-          <input type="checkbox" className="h-5 w-5" checked={ticked.has(item.key)} onChange={() => toggleRisk(item.key)} />
-          <span>{locale === "bg" ? item.labelBg : item.labelEn}</span>
-          {suggested.has(item.key) && !ticked.has(item.key) ? <span className="rounded bg-amber-100 px-1.5 py-0.5 text-xs font-semibold text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">{t("suggested")}</span> : null}
-        </label>)}
-      </div>
+      {risks.length > 0 ? (
+        <ul className="list-disc space-y-0.5 pl-5 text-sm font-semibold text-slate-800 dark:text-slate-100">
+          {ASPIRATION_RISK_FACTORS.filter(item => risks.includes(item.key)).map(item => <li key={item.key} data-testid={`risk-${item.key}`}>{locale === "bg" ? item.labelBg : item.labelEn}</li>)}
+        </ul>
+      ) : <p className="text-sm text-slate-500">{t("risksNone")}</p>}
+      <p className="mt-1 text-xs text-slate-500">{t("risksFromRecord")}</p>
     </div>
 
     {reasons.length > 0 ? (

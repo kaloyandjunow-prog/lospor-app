@@ -16,7 +16,7 @@ describe("nil by mouth on the intraop record (10.14.0)", () => {
     render(<IntraopFasting isPediatric={false} timezone={ZONE} surgeryStart="2026-12-11T07:00:00.000Z" preop={{
       emergencySurgery: true,
       fastingIntake: [{ category: "CLEAR_FLUIDS", lastAt: "2026-12-11T04:00:00.000Z" }, { category: "FATTY_MEAL", lastAt: "2026-12-11T04:00:00.000Z" }],
-      aspirationRiskFactors: ["GLP1_AGONIST"],
+      currentMedications: [{ label: "Семаглутид", atcCode: "A10BJ06" }],
     }} />)
     expect(screen.getByTestId("intraop-full-stomach").textContent).toContain("fullStomach")
     expect(screen.getByTestId("intraop-fasted-FATTY_MEAL").textContent).toContain("notFastedAtStart")

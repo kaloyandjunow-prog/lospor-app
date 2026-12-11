@@ -20,7 +20,7 @@ export function IntraopFasting({ preop, isPediatric, surgeryStart, timezone }: {
   const t = useTranslations("fasting")
   const tp = useTranslations("pediatric")
   const lang = useLocale() === "bg" ? "bg" : "en"
-  const overview = fastingOverview({ ...preop, clinicalMode: isPediatric ? "PEDIATRIC" : preop.clinicalMode }, { timeZone: timezone, surgeryStart })
+  const overview = fastingOverview({ ...preop, clinicalMode: isPediatric ? "PEDIATRIC" : preop.clinicalMode }, { timeZone: timezone, surgeryStart, pregnant: preop.pregnant })
   const adultOrder = isPediatric ? [] : fastingClockTimes(overview.order as never, surgeryStart, timezone)
   if (overview.fullStomach.length === 0 && overview.fastedFrom.length === 0 && !overview.intakeUnknown && adultOrder.length === 0) return null
   const label = (category: string) => fastingCategoryLabel(category as never, lang)
