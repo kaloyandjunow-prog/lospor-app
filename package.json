@@ -1,6 +1,6 @@
 {
   "name": "lospor-app",
-  "version": "10.13.0",
+  "version": "10.14.0",
   "private": true,
   "scripts": {
     "dev": "cross-env NODE_OPTIONS=--max-old-space-size=4096 next dev",
@@ -41,13 +41,13 @@
     "@dragdroptouch/drag-drop-touch": "2.0.3",
     "@ducanh2912/next-pwa": "^10.2.9",
     "@hookform/resolvers": "^5.9.2",
-    "@lospor/core": "github:kaloyandjunow-prog/lospor-core#v10.13.0",
+    "@lospor/core": "github:kaloyandjunow-prog/lospor-core#v10.14.0",
     "@sentry/nextjs": "^11.26.0",
     "@vercel/analytics": "^2.0.1",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "date-fns": "^4.4.0",
-    "lucide-react": "^1.89.0",
+    "lucide-react": "^1.90.0",
     "next": "16.5.1",
     "next-intl": "^4.17.2",
     "next-themes": "^0.4.6",
