@@ -1,12 +1,12 @@
 "use client"
 
-import { caseClockOf } from "@/lib/case-clock"
 import { useMemo } from "react"
-import { useLocale, useTranslations } from "next-intl"
+import { useTranslations } from "next-intl"
 import { X } from "lucide-react"
 import { groupLabsByDraw, type LabResult } from "@lospor/core/labs"
 
 import { LabResults } from "@/components/LabResults"
+import { caseClockOf } from "@/lib/case-clock"
 
 /**
  * One laboratory draw, or everything recorded.
@@ -54,7 +54,6 @@ export function IntraopLabsDialog({
   importPanel,
 }: Props) {
   const t = useTranslations()
-  const locale = useLocale()
 
   const thisDraw = useMemo(
     () => (takenAt ? value.filter(row => row.takenAt === takenAt) : []),
