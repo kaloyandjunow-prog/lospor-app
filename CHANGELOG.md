@@ -14,6 +14,8 @@ Released with Core 10.15.0, API 10.15.0 and PWA 10.15.0.
 
 ### Changed
 
+- The editing cues ask for changes by revision, so a colleague's late-visible change is not missed, and show people on the
+  infusion, fluid and agent lanes of the chart.
 - **Case layouts** moved to Settings, under Appearance.
 - A hidden tab, a minimised window or a sleeping computer leaves the case at once and comes back when shown.
 - A saved case opens straight into loading, with no empty form first.
