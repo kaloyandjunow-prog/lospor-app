@@ -28,8 +28,14 @@ const PREOP_ANCHOR_KEY: Record<string, string> = {
   fasting: "fasting", "ward-orders": "wardOrders", "medication-instructions": "medInstructions", notes: "case",
 }
 
-/** The chart's lanes, by the lanes the apps share. */
-const LANE_KEY: Record<string, string> = { drugs: "drugs", events: "events", gas: "agents", jet: "agents" }
+/** The chart's lanes, by the lanes the apps share. The infusion, fluid and agent lanes are named after what they hold. */
+const LANE_KEY: Record<string, string> = { drugs: "drugs", events: "events", gas: "agents" }
+const LANE_PREFIX: Record<string, string> = { "infusion:": "infusions", "fluid:": "fluids", "agent:": "agents" }
+export function activityLaneOf(name: string): string | undefined {
+  if (LANE_KEY[name]) return LANE_KEY[name]
+  for (const [prefix, lane] of Object.entries(LANE_PREFIX)) if (name.startsWith(prefix)) return lane
+  return undefined
+}
 
 export function activitySectionOfAnchor(part: CaseActivityPart, anchorId: string): string | null {
   const prefix = `${part}-sec-`
@@ -60,7 +66,7 @@ function scan(part: CaseActivityPart, glowingEntries: string[]): Found {
   const lanes: Found["lanes"] = []
   if (part === "intraop") {
     for (const el of document.querySelectorAll<HTMLElement>("[data-tt-lane] [data-tt-label]")) {
-      const lane = LANE_KEY[el.closest<HTMLElement>("[data-tt-lane]")?.dataset.ttLane ?? ""]
+      const lane = activityLaneOf(el.closest<HTMLElement>("[data-tt-lane]")?.dataset.ttLane ?? "")
       if (lane) lanes.push({ el, key: caseActivitySection("intraop", lane) })
     }
   }

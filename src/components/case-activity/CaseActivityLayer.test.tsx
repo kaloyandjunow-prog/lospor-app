@@ -87,3 +87,15 @@ describe("the editing cues layer", () => {
     expect(entry.hasAttribute("data-activity-glow")).toBe(false)
   })
 })
+
+describe("the chart's lane names", () => {
+  it("covers the lanes named after their contents, not only the fixed ones", async () => {
+    const { activityLaneOf } = await import("./CaseActivityLayer")
+    expect(activityLaneOf("drugs")).toBe("drugs")
+    expect(activityLaneOf("gas")).toBe("agents")
+    expect(activityLaneOf("infusion:Noradrenaline")).toBe("infusions")
+    expect(activityLaneOf("fluid:Ringer")).toBe("fluids")
+    expect(activityLaneOf("agent:Sevoflurane")).toBe("agents")
+    expect(activityLaneOf("unknown")).toBeUndefined()
+  })
+})
