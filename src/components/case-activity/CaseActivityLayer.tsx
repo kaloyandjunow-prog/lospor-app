@@ -2,11 +2,9 @@
 
 import { useEffect, useState } from "react"
 import { createPortal } from "react-dom"
-import { useTranslations } from "next-intl"
 import {
   caseActivityInitials,
   caseActivitySection,
-  caseActivityTime,
   type CaseActivityPart,
 } from "@lospor/core/case-activity"
 import { reportCaseSection, useCaseActivityStore } from "@/lib/case-activity-store"
@@ -18,7 +16,7 @@ import { ActivityChip } from "@/components/case-activity/ActivityChip"
  * through every form: the section anchors (`preop-sec-airway`), the jump links that point at them
  * (`data-activity-anchor`), and the chart's entries and lanes (`data-tt-point`, `data-tt-lane`).
  *
- * It says which section is on screen, puts "Last change" on each section, the people on a section on its
+ * It says which section is on screen, puts the people on a section on its
  * link, the people entering into a lane on its name, and glows what another person changed a moment ago.
  * Off (the cloud, or a hospital that has not switched it on), it draws nothing and changes nothing.
  */
@@ -153,27 +151,9 @@ export function CaseActivityLayer({ caseId, part, enabled = true }: { caseId: st
   return (
     <>
       {glowing.map(item => <GlowTagSlot key={`g-${item.eventId}`} host={item.el} name={view.nameOf(item.by)} colour={view.colourOf(item.by)} />)}
-      {found.anchors.map(anchor => <SectionLastChangeSlot key={`a-${anchor.key}-${anchor.el.id}`} host={anchor.el} sectionKey={anchor.key} view={view} />)}
       {found.links.map((link, index) => <PeopleSlot key={`l-${index}-${link.key}`} host={link.el} people={view.peopleAt(link.key)} view={view} inline={link.el.dataset.activityInline !== undefined} />)}
       {found.lanes.map((lane, index) => <PeopleSlot key={`n-${index}-${lane.key}`} host={lane.el} people={view.peopleAt(lane.key)} view={view} inline />)}
     </>
-  )
-}
-
-function SectionLastChangeSlot({ host, sectionKey, view }: { host: HTMLElement; sectionKey: string; view: CaseActivityView }) {
-  const t = useTranslations("caseActivity")
-  const change = view.section(sectionKey)
-  if (!change) return null
-  const target = (host.firstElementChild as HTMLElement | null) ?? host
-  const slot = slotIn(target, "last-change", { position: "absolute", top: "10px", right: "14px", zIndex: "5", pointerEvents: "none" })
-  const you = change.by === view.you
-  return createPortal(
-    <span data-testid={`section-last-change-${sectionKey}`} className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
-      {`${t("lastChange")}:`}
-      <ActivityChip name={view.nameOf(change.by)} label={you ? t("you") : undefined} colour={view.colourOf(change.by)} small />
-      {caseActivityTime(change.at)}
-    </span>,
-    slot,
   )
 }
 
