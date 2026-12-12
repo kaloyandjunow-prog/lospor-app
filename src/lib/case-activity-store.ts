@@ -201,13 +201,22 @@ function release(caseId: string, store: Store) {
 function subscribeTo(id: string | null) {
   return (listener: () => void) => {
     if (!id) return () => {}
-    const store = stores.get(id)
-    if (!store) {
-      const retry = setTimeout(listener, 0)
-      return () => clearTimeout(retry)
+    // Listen once the store exists, however long that takes: one that is not there yet is looked for again, so a
+    // screen that subscribed early never goes deaf.
+    let detach: (() => void) | null = null
+    const attach = () => {
+      const store = stores.get(id)
+      if (!store) return false
+      store.listeners.add(listener)
+      detach = () => { store.listeners.delete(listener) }
+      listener()
+      return true
     }
-    store.listeners.add(listener)
-    return () => { store.listeners.delete(listener) }
+    const search = attach() ? null : setInterval(() => { if (attach() && search) clearInterval(search) }, 50)
+    return () => {
+      if (search) clearInterval(search)
+      detach?.()
+    }
   }
 }
 

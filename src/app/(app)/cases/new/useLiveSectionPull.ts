@@ -37,16 +37,24 @@ export function useLiveSectionPull(part: Part, form: Form, caseId?: string | nul
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | null = null
     let stopped = false
+    // One read at a time: a change that arrives while one is under way is read after it, not alongside it.
+    let running = false
+    let again = false
     const attempt = async (id: string) => {
       timer = null
-      if (stopped) return
+      if (stopped || running) return
+      running = true
+      again = false
       const done = await pullSectionOnce(id, part, formRef.current).catch(() => "busy" as const)
-      if (stopped || done === "done") return
-      timer = setTimeout(() => { void attempt(id) }, LIVE_PULL_RETRY_MS)
+      running = false
+      if (stopped) return
+      if (done === "done" && !again) return
+      timer = setTimeout(() => { void attempt(id) }, done === "done" ? 0 : LIVE_PULL_RETRY_MS)
     }
     const off = onCaseActivityFreshFields((changedCase, changedPart) => {
-      if ((caseId && changedCase !== caseId) || changedPart !== part || timer) return
-      void attempt(changedCase)
+      if ((caseId && changedCase !== caseId) || changedPart !== part) return
+      if (running) again = true
+      else if (!timer) void attempt(changedCase)
     })
     return () => {
       stopped = true
