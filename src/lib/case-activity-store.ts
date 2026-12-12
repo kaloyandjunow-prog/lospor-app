@@ -41,6 +41,8 @@ const stores = new Map<string, Store>()
 /** The case the page is showing, for components that are not handed its id (the chart's lanes, its menu). */
 let current: string | null = null
 const currentListeners = new Set<() => void>()
+/** Told the case id as soon as another person's new or changed chart entry is seen. */
+const freshEntryListeners = new Set<(caseId: string) => void>()
 
 function emit(store: Store, next: Partial<CaseActivitySnapshot>) {
   store.snapshot = { ...store.snapshot, ...next }
@@ -85,6 +87,7 @@ function start(caseId: string): Store {
         },
       })
       if (Object.keys(fresh.entries).length + Object.keys(fresh.sections).length + Object.keys(fresh.fields).length === 0) return
+      if (Object.keys(fresh.entries).length > 0) for (const listener of freshEntryListeners) listener(caseId)
       const timer = setTimeout(() => {
         glowTimers.delete(timer)
         const left = { entries: { ...store.snapshot.glow.entries }, sections: { ...store.snapshot.glow.sections }, fields: { ...store.snapshot.glow.fields } }
@@ -200,4 +203,10 @@ export function reportCaseSection(caseId: string, section: CaseActivitySection |
   if (!store || store.section === section) return
   store.section = section
   store.report()
+}
+
+/** Hears of another person's new or changed chart entry the moment the editing cues see it; returns the unsubscribe. */
+export function onCaseActivityFreshEntries(listener: (caseId: string) => void): () => void {
+  freshEntryListeners.add(listener)
+  return () => { freshEntryListeners.delete(listener) }
 }
