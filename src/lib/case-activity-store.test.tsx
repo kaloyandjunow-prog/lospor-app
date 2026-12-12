@@ -128,6 +128,27 @@ describe("the web editing cues store", () => {
     await act(async () => { await vi.advanceTimersByTimeAsync(STORE_GRACE_MS) })
   })
 
+  it("does not ask again while the last read is still on its way", async () => {
+    let release!: () => void
+    const slow = new Promise<Response>(resolve => { release = () => resolve(new Response(JSON.stringify({ enabled: true, unchanged: true, latestAt: null }), { status: 200 })) })
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+      if (url.includes("/presence")) {
+        if (init?.method === "DELETE") return new Response(null, { status: 204 })
+        return new Response(JSON.stringify({ people, screens: 2, activity: true }), { status: 200 })
+      }
+      return slow
+    })
+    vi.stubGlobal("fetch", fetchMock)
+    const { unmount } = renderHook(() => useCaseActivityStore("case-slow"))
+    await act(async () => { await vi.advanceTimersByTimeAsync(CASE_ACTIVITY_POLL_MS * 3) })
+    const reads = () => fetchMock.mock.calls.filter(call => String(call[0]).includes("/activity")).length
+    expect(reads()).toBe(1)
+    release()
+    await act(async () => { await vi.advanceTimersByTimeAsync(CASE_ACTIVITY_POLL_MS) })
+    expect(reads()).toBe(2)
+    unmount()
+  })
+
   it("names the web's anchors by the section keys the apps share", () => {
     expect(activitySectionOfAnchor("preop", "preop-sec-ward-orders")).toBe("preop:wardOrders")
     expect(activitySectionOfAnchor("preop", "preop-sec-demographics")).toBe("preop:patient")

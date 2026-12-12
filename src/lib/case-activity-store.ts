@@ -76,7 +76,15 @@ function start(caseId: string): Store {
     keepalive: method === "DELETE",
   })
 
+  // One read at a time: two overlapping answers would both be compared with the same earlier snapshot, so every fresh
+  // change would be announced twice and an older answer could overwrite a newer one.
+  let reading = false
   const poll = async () => {
+    if (reading || stopped) return
+    reading = true
+    try { await pollOnce() } finally { reading = false }
+  }
+  const pollOnce = async () => {
     if (stopped) return
     const previous = store.snapshot.activity
     const since = previous?.latestAt ? `?since=${encodeURIComponent(previous.latestAt)}` : ""
