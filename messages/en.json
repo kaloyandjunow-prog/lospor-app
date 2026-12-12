@@ -2656,5 +2656,46 @@
     "wardPreview": "The ward orders will say:",
     "intakeUnknownLine": "Last intake unknown",
     "notFastedAtStart": "not yet fasted at the start of surgery"
+  },
+  "caseActivity": {
+    "inCaseNow": "In the case now",
+    "lastChange": "Last change",
+    "you": "you",
+    "parts": {
+      "preop": "Preop",
+      "intraop": "Intraop",
+      "postop": "Postop"
+    },
+    "preop": {
+      "patient": "Patient",
+      "ai": "AI assistance",
+      "case": "Case",
+      "history": "History",
+      "meds": "Medications",
+      "anamnesis": "Anamnesis",
+      "exam": "Vitals",
+      "airway": "Airway",
+      "labs": "Labs",
+      "risk": "Risk",
+      "planned": "Planned anaesthesia",
+      "premedication": "Premedication",
+      "fasting": "Nil by mouth",
+      "wardOrders": "Ward orders",
+      "medInstructions": "Medication instructions"
+    },
+    "postop": {
+      "vitals": "Vitals",
+      "score": "Recovery score",
+      "pain": "Pain & PONV",
+      "discharge": "Discharge"
+    },
+    "intraop": {
+      "vitals": "Vitals",
+      "drugs": "Drugs",
+      "infusions": "Infusions",
+      "fluids": "Fluids",
+      "agents": "Inhalational",
+      "events": "Events"
+    }
   }
 }

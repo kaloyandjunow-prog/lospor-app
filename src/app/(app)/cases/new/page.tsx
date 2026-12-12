@@ -574,7 +574,7 @@ export default function NewCasePage() {
       <RefusalDialog message={refusal} title={t("intraop.timelineRules.refusedTitle")} okLabel={t("common.close")} onClose={dismissRefusal} />
       <FinalizeUndoBanner undoSecsLeft={undoSecsLeft} undoExpired={undoExpired} finalizedCaseId={finalizedCaseId} onUndo={handleUndo} />
 
-      <CaseBanners isWatching={isWatching} holderName={holderName} onTakeover={takeover} caseId={caseId} presence={step < 3} />
+      <CaseBanners isWatching={isWatching} holderName={holderName} onTakeover={takeover} caseId={caseId} presence={step < 3} step={step} />
       <div className="no-print flex items-center gap-4">
         <div className="hidden sm:flex items-center justify-center w-16 h-16 rounded-full bg-blue-50 dark:bg-blue-950 border-2 border-blue-100 dark:border-blue-900 shrink-0">
           <UserRound className="h-9 w-9 text-blue-500 dark:text-blue-400" strokeWidth={1.5} />

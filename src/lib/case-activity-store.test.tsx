@@ -1,0 +1,69 @@
+// @vitest-environment jsdom
+import { act, renderHook } from "@testing-library/react"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { CASE_ACTIVITY_GLOW_MS, CASE_ACTIVITY_POLL_MS } from "@lospor/core/case-activity"
+import { reportCaseSection, useCaseActivityStore } from "./case-activity-store"
+import { activitySectionOfAnchor } from "@/components/case-activity/CaseActivityLayer"
+
+const people = [{ name: "Иван", you: true, userId: "ivan", section: null }, { name: "Мария", you: false, userId: "maria", section: "preop:airway" }]
+const activity = (latestAt: string, changedBy: string) => ({
+  enabled: true, you: "ivan", names: { ivan: "Иван", maria: "Мария" },
+  entries: { e1: { addedBy: "ivan", addedAt: "2026-12-12T08:00:00.000Z", changedBy, changedAt: latestAt } },
+  sections: {}, fields: {}, latestAt,
+})
+
+function serve(activityOn: { value: boolean }, answers: unknown[]) {
+  return vi.fn(async (url: string, init?: RequestInit) => {
+    if (url.includes("/presence")) {
+      if (init?.method === "DELETE") return new Response(null, { status: 204 })
+      return new Response(JSON.stringify({ people, screens: 2, ...(activityOn.value ? { activity: true } : {}) }), { status: 200 })
+    }
+    const next = answers.length > 1 ? answers.shift() : answers[0]
+    return new Response(JSON.stringify(next), { status: 200 })
+  })
+}
+
+describe("the web editing cues store", () => {
+  beforeEach(() => { vi.useFakeTimers() })
+  afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals() })
+
+  it("asks who changed what only while the hospital has the cues on", async () => {
+    const fetchMock = serve({ value: false }, [{ enabled: false }])
+    vi.stubGlobal("fetch", fetchMock)
+    const { unmount } = renderHook(() => useCaseActivityStore("case-off"))
+    await act(async () => { await vi.advanceTimersByTimeAsync(CASE_ACTIVITY_POLL_MS * 3) })
+    expect(fetchMock.mock.calls.some(call => String(call[0]).includes("/activity"))).toBe(false)
+    unmount()
+  })
+
+  it("glows another person's change for a while, never the first answer, and reports the section", async () => {
+    const fetchMock = serve({ value: true }, [activity("2026-12-12T08:00:00.000Z", "ivan"), activity("2026-12-12T08:05:00.000Z", "maria")])
+    vi.stubGlobal("fetch", fetchMock)
+    const { result, unmount } = renderHook(() => useCaseActivityStore("case-on"))
+    await act(async () => { await vi.advanceTimersByTimeAsync(0) })
+    expect(result.current.presence?.activity).toBe(true)
+    expect(result.current.activity?.latestAt).toBe("2026-12-12T08:00:00.000Z")
+    expect(result.current.glow.entries).toEqual({})
+
+    await act(async () => { await vi.advanceTimersByTimeAsync(CASE_ACTIVITY_POLL_MS) })
+    expect(result.current.glow.entries).toEqual({ e1: "maria" })
+    expect(String(fetchMock.mock.calls.filter(call => String(call[0]).includes("/activity")).at(-1)![0])).toContain("since=")
+
+    await act(async () => { await vi.advanceTimersByTimeAsync(CASE_ACTIVITY_GLOW_MS) })
+    expect(result.current.glow.entries).toEqual({})
+
+    act(() => reportCaseSection("case-on", "preop:airway"))
+    const posts = fetchMock.mock.calls.filter(call => (call[1] as RequestInit | undefined)?.method === "POST")
+    expect(JSON.parse(String((posts.at(-1)![1] as RequestInit).body))).toMatchObject({ section: "preop:airway" })
+    unmount()
+    expect((fetchMock.mock.calls.at(-1)![1] as RequestInit).method).toBe("DELETE")
+  })
+
+  it("names the web's anchors by the section keys the apps share", () => {
+    expect(activitySectionOfAnchor("preop", "preop-sec-ward-orders")).toBe("preop:wardOrders")
+    expect(activitySectionOfAnchor("preop", "preop-sec-demographics")).toBe("preop:patient")
+    expect(activitySectionOfAnchor("postop", "postop-sec-score")).toBe("postop:score")
+    expect(activitySectionOfAnchor("preop", "preop-sec-unknown")).toBeNull()
+    expect(activitySectionOfAnchor("preop", "postop-sec-score")).toBeNull()
+  })
+})

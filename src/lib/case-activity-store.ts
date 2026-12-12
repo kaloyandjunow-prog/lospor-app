@@ -1,0 +1,203 @@
+"use client"
+
+import { useEffect, useSyncExternalStore } from "react"
+import { CASE_PRESENCE_HEARTBEAT_MS, type CasePresence } from "@lospor/core/case-presence"
+import {
+  CASE_ACTIVITY_GLOW_MS,
+  CASE_ACTIVITY_POLL_MS,
+  caseActivityFresh,
+  type CaseActivity,
+  type CaseActivityAnswer,
+  type CaseActivitySection,
+} from "@lospor/core/case-activity"
+import { getDeviceId } from "@/hooks/useCaseLock"
+
+/**
+ * One case's presence and editing cues (10.8.0 / 10.15.0), shared by everything on the page that shows them:
+ * one heartbeat, one poll. The heartbeat says this screen has the case open and, while the hospital has
+ * editing cues on, where in the case it is; while they are on the case is also asked every few seconds who
+ * entered and changed what, and another person's change glows for {@link CASE_ACTIVITY_GLOW_MS}.
+ */
+
+export type CaseActivitySnapshot = {
+  caseId: string | null
+  presence: CasePresence | null
+  activity: CaseActivity | null
+  glow: { entries: Record<string, string>; sections: Record<string, string>; fields: Record<string, string> }
+}
+
+const EMPTY: CaseActivitySnapshot = { caseId: null, presence: null, activity: null, glow: { entries: {}, sections: {}, fields: {} } }
+
+type Store = {
+  snapshot: CaseActivitySnapshot
+  listeners: Set<() => void>
+  users: number
+  section: CaseActivitySection | null
+  stop: () => void
+  report: () => void
+}
+
+const stores = new Map<string, Store>()
+/** The case the page is showing, for components that are not handed its id (the chart's lanes, its menu). */
+let current: string | null = null
+const currentListeners = new Set<() => void>()
+
+function emit(store: Store, next: Partial<CaseActivitySnapshot>) {
+  store.snapshot = { ...store.snapshot, ...next }
+  for (const listener of store.listeners) listener()
+  for (const listener of currentListeners) listener()
+}
+
+function start(caseId: string): Store {
+  const store: Store = { snapshot: { ...EMPTY, caseId }, listeners: new Set(), users: 0, section: null, stop: () => {}, report: () => {} }
+  const deviceId = getDeviceId()
+  const url = `/api/cases/${caseId}/presence`
+  const controller = new AbortController()
+  let stopped = false
+  let poller: ReturnType<typeof setInterval> | null = null
+  const glowTimers = new Set<ReturnType<typeof setTimeout>>()
+
+  const send = (method: "POST" | "DELETE", signal?: AbortSignal) => fetch(url, {
+    method,
+    signal,
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(method === "POST" ? { deviceId, section: store.section } : { deviceId }),
+    keepalive: method === "DELETE",
+  })
+
+  const poll = async () => {
+    if (stopped) return
+    const previous = store.snapshot.activity
+    const since = previous?.latestAt ? `?since=${encodeURIComponent(previous.latestAt)}` : ""
+    try {
+      const response = await fetch(`/api/cases/${caseId}/activity${since}`, { signal: controller.signal, cache: "no-store" })
+      if (!response.ok || stopped) return
+      const answer = await response.json() as CaseActivityAnswer
+      if (!answer.enabled) { setPolling(false); emit(store, { activity: null }); return }
+      if ("unchanged" in answer) return
+      const fresh = caseActivityFresh(previous, answer)
+      emit(store, {
+        activity: answer,
+        glow: {
+          entries: { ...store.snapshot.glow.entries, ...fresh.entries },
+          sections: { ...store.snapshot.glow.sections, ...fresh.sections },
+          fields: { ...store.snapshot.glow.fields, ...fresh.fields },
+        },
+      })
+      if (Object.keys(fresh.entries).length + Object.keys(fresh.sections).length + Object.keys(fresh.fields).length === 0) return
+      const timer = setTimeout(() => {
+        glowTimers.delete(timer)
+        const left = { entries: { ...store.snapshot.glow.entries }, sections: { ...store.snapshot.glow.sections }, fields: { ...store.snapshot.glow.fields } }
+        for (const [key, by] of Object.entries(fresh.entries)) if (left.entries[key] === by) delete left.entries[key]
+        for (const [key, by] of Object.entries(fresh.sections)) if (left.sections[key] === by) delete left.sections[key]
+        for (const [key, by] of Object.entries(fresh.fields)) if (left.fields[key] === by) delete left.fields[key]
+        emit(store, { glow: left })
+      }, CASE_ACTIVITY_GLOW_MS)
+      glowTimers.add(timer)
+    } catch { /* offline: the last answer stays */ }
+  }
+
+  function setPolling(on: boolean) {
+    if (on && !poller && !stopped) {
+      void poll()
+      poller = setInterval(() => { void poll() }, CASE_ACTIVITY_POLL_MS)
+    } else if (!on && poller) {
+      clearInterval(poller)
+      poller = null
+    }
+  }
+
+  const report = async () => {
+    // Never report after leaving: a report that lands after the DELETE would keep this screen listed until the TTL.
+    if (stopped) return
+    try {
+      const response = await send("POST", controller.signal)
+      if (!response.ok || stopped) return
+      const presence = await response.json() as CasePresence
+      if (stopped) return
+      emit(store, { presence })
+      setPolling(presence.activity === true)
+    } catch { /* offline: the last answer stays until the next report */ }
+  }
+  store.report = () => { void report() }
+  void report()
+  const heartbeat = setInterval(() => { void report() }, CASE_PRESENCE_HEARTBEAT_MS)
+  const leave = () => { void send("DELETE").catch(() => {}) }
+  // Closing the tab or leaving the page does not unmount: leave then too, or the others hear of it a minute late.
+  window.addEventListener("pagehide", leave)
+
+  store.stop = () => {
+    stopped = true
+    controller.abort()
+    clearInterval(heartbeat)
+    setPolling(false)
+    for (const timer of glowTimers) clearTimeout(timer)
+    window.removeEventListener("pagehide", leave)
+    leave()
+  }
+  return store
+}
+
+function acquire(caseId: string): Store {
+  let store = stores.get(caseId)
+  if (!store) {
+    store = start(caseId)
+    stores.set(caseId, store)
+  }
+  store.users += 1
+  current = caseId
+  for (const listener of currentListeners) listener()
+  return store
+}
+
+function release(caseId: string, store: Store) {
+  store.users -= 1
+  if (store.users > 0) return
+  store.stop()
+  if (stores.get(caseId) === store) stores.delete(caseId)
+  if (current === caseId) {
+    current = null
+    for (const listener of currentListeners) listener()
+  }
+}
+
+function subscribeTo(id: string | null) {
+  return (listener: () => void) => {
+    if (!id) return () => {}
+    const store = stores.get(id)
+    if (!store) {
+      const retry = setTimeout(listener, 0)
+      return () => clearTimeout(retry)
+    }
+    store.listeners.add(listener)
+    return () => { store.listeners.delete(listener) }
+  }
+}
+
+/** Presence and editing cues for a case; a null case or `enabled` false reads and reports nothing. */
+export function useCaseActivityStore(caseId: string | null | undefined, enabled = true): CaseActivitySnapshot {
+  const id = caseId && enabled ? caseId : null
+  useEffect(() => {
+    if (!id) return
+    const store = acquire(id)
+    return () => release(id, store)
+  }, [id])
+  return useSyncExternalStore(subscribeTo(id), () => (id ? stores.get(id)?.snapshot ?? EMPTY : EMPTY), () => EMPTY)
+}
+
+/** The case the page has open, for the chart's lanes and menu. Reads only; the page's own reader reports. */
+export function useCurrentCaseActivityStore(): CaseActivitySnapshot {
+  return useSyncExternalStore(
+    listener => { currentListeners.add(listener); return () => { currentListeners.delete(listener) } },
+    () => (current ? stores.get(current)?.snapshot ?? EMPTY : EMPTY),
+    () => EMPTY,
+  )
+}
+
+/** Says where in the case this page is; reported at once so the others see the move. */
+export function reportCaseSection(caseId: string, section: CaseActivitySection | null) {
+  const store = stores.get(caseId)
+  if (!store || store.section === section) return
+  store.section = section
+  store.report()
+}
