@@ -111,7 +111,7 @@ export default function NewCasePage() {
       /* a broken notifier must never break charting */
     }
   }, [t])
-  const [loading, setLoading]         = useState(false)
+  const [loading, setLoading]         = useState(() => !!searchParams.get("continue")) // a saved case: no empty form first
   const [patientName, setPatientName] = useState("")
   const [patientId,   setPatientId]   = useState("")
   const [caseCode, setCaseCode]       = useState<string | null>(null)

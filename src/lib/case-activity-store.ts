@@ -120,12 +120,20 @@ function start(caseId: string): Store {
     }
   }
 
+  // A hidden tab (another tab, the window minimised, the computer asleep) is not here for the others: it leaves at
+  // once and comes back when shown. Hidden, a browser slows its timers, so the heartbeat alone would leave this
+  // screen listed, or blinking in and out, for as long as it stays hidden.
+  let away = typeof document !== "undefined" && document.visibilityState === "hidden"
+  const leave = () => { void send("DELETE").catch(() => {}) }
+
   const report = async () => {
     // Never report after leaving: a report that lands after the DELETE would keep this screen listed until the TTL.
-    if (stopped) return
+    if (stopped || away) return
     try {
       const response = await send("POST", controller.signal)
       if (!response.ok || stopped) return
+      // Hidden while this report was on its way: it may have landed after the DELETE, so leave again.
+      if (away) { leave(); return }
       const presence = await response.json() as CasePresence
       if (stopped) return
       emit(store, { presence })
@@ -133,19 +141,35 @@ function start(caseId: string): Store {
     } catch { /* offline: the last answer stays until the next report */ }
   }
   store.report = () => { void report() }
-  void report()
-  const heartbeat = setInterval(() => { void report() }, CASE_PRESENCE_HEARTBEAT_MS)
-  const leave = () => { void send("DELETE").catch(() => {}) }
+  let heartbeat: ReturnType<typeof setInterval> | null = null
+  const beat = () => {
+    if (heartbeat || stopped || away) return
+    void report()
+    heartbeat = setInterval(() => { void report() }, CASE_PRESENCE_HEARTBEAT_MS)
+  }
+  const rest = () => {
+    if (heartbeat) clearInterval(heartbeat)
+    heartbeat = null
+    setPolling(false)
+  }
+  beat()
+  const onVisibility = () => {
+    const hidden = document.visibilityState === "hidden"
+    if (hidden === away || stopped) return
+    away = hidden
+    if (away) { rest(); leave() } else beat()
+  }
   // Closing the tab or leaving the page does not unmount: leave then too, or the others hear of it a minute late.
   window.addEventListener("pagehide", leave)
+  document.addEventListener("visibilitychange", onVisibility)
 
   store.stop = () => {
     stopped = true
     controller.abort()
-    clearInterval(heartbeat)
-    setPolling(false)
+    rest()
     for (const timer of glowTimers) clearTimeout(timer)
     window.removeEventListener("pagehide", leave)
+    document.removeEventListener("visibilitychange", onVisibility)
     leave()
   }
   return store

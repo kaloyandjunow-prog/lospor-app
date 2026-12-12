@@ -2,7 +2,7 @@ import { test, expect, type APIRequestContext, type Page } from "@playwright/tes
 import { createRequire } from "node:module"
 import { join } from "node:path"
 import { contextFor, JSON_HEADERS } from "./roles"
-import { E2E_HOD_A_EMAIL } from "./credentials"
+import { E2E_EMAIL, E2E_HOD_A_EMAIL } from "./credentials"
 import { openPhone, openPhonePreop } from "./pwa"
 
 /**
@@ -240,4 +240,53 @@ test.describe("a colleague's preop and postop changes", () => {
       await colleagueContext.close()
     }
   })
+})
+
+// Who is in the case (presence, with or without editing cues): a tablet that sleeps or goes to the background is not
+// "here". Shown hidden, it leaves at once; silent without a word (a sleeping iPad, Wi-Fi gone), it drops out when its
+// heartbeat stops arriving.
+test.describe("a tablet that sleeps", () => {
+  for (const how of ["goes to the background", "goes silent (asleep or offline)"] as const) {
+    test(`drops off the others' screen when it ${how}`, async ({ browser }) => {
+      const doctorContext = await contextFor(browser, "hod-a")
+      const doctor = await doctorContext.newPage()
+      const { context: phoneContext, page: phone } = await openPhone(browser, E2E_EMAIL)
+      let caseId: string | null = null
+      try {
+        const created = await doctorContext.request.post("/api/cases", { headers: JSON_HEADERS, data: SECTION_CASE })
+        expect(created.status(), await created.text()).toBe(201)
+        caseId = (await created.json() as { id: string }).id
+        await doctor.addInitScript(() => window.localStorage.setItem("tourCompleted", "1"))
+        await doctor.goto(`/cases/new?continue=${caseId}&step=0`, { waitUntil: "domcontentloaded" })
+        await openPhonePreop(phone, caseId)
+        const banner = doctor.getByTestId("case-presence")
+        await expect(banner, "the tablet is listed while open").toContainText("E2E Tester", { timeout: 45_000 })
+
+        const asleepAt = Date.now()
+        if (how === "goes to the background") {
+          await phone.evaluate(() => {
+            Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" })
+            document.dispatchEvent(new Event("visibilitychange"))
+          })
+        } else {
+          await phoneContext.setOffline(true)
+        }
+        // Alone again, the doctor sees no banner at all.
+        await expect(banner.filter({ hasText: "E2E Tester" }), "the sleeping tablet is no longer listed").toHaveCount(0, { timeout: how === "goes to the background" ? 30_000 : 100_000 })
+        console.log(`[presence] tablet that ${how}: gone after ${Math.round((Date.now() - asleepAt) / 1000)} s`)
+
+        if (how === "goes to the background") {
+          await phone.evaluate(() => {
+            Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "visible" })
+            document.dispatchEvent(new Event("visibilitychange"))
+          })
+          await expect(banner, "woken, it is listed again").toContainText("E2E Tester", { timeout: 30_000 })
+        }
+      } finally {
+        await phoneContext.close()
+        if (caseId) await doctorContext.request.delete(`/api/cases/${caseId}`, { headers: JSON_HEADERS }).catch(() => {})
+        await doctorContext.close()
+      }
+    })
+  }
 })

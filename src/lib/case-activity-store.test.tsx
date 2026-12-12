@@ -84,6 +84,29 @@ describe("the web editing cues store", () => {
     off()
   })
 
+  it("leaves at once while the tab is hidden, and comes back when shown", async () => {
+    const fetchMock = serve({ value: false }, [{ enabled: false }])
+    vi.stubGlobal("fetch", fetchMock)
+    let visibility: DocumentVisibilityState = "visible"
+    const spy = vi.spyOn(document, "visibilityState", "get").mockImplementation(() => visibility)
+    const calls = (method: string) => fetchMock.mock.calls.filter(call => String(call[0]).includes("/presence") && (call[1] as RequestInit | undefined)?.method === method).length
+    const { unmount } = renderHook(() => useCaseActivityStore("case-hidden"))
+    await act(async () => { await vi.advanceTimersByTimeAsync(0) })
+
+    visibility = "hidden"
+    await act(async () => { document.dispatchEvent(new Event("visibilitychange")) })
+    expect(calls("DELETE")).toBe(1)
+    const postsHidden = calls("POST")
+    await act(async () => { await vi.advanceTimersByTimeAsync(120_000) })
+    expect(calls("POST")).toBe(postsHidden)
+
+    visibility = "visible"
+    await act(async () => { document.dispatchEvent(new Event("visibilitychange")); await vi.advanceTimersByTimeAsync(0) })
+    expect(calls("POST")).toBe(postsHidden + 1)
+    spy.mockRestore()
+    unmount()
+  })
+
   it("names the web's anchors by the section keys the apps share", () => {
     expect(activitySectionOfAnchor("preop", "preop-sec-ward-orders")).toBe("preop:wardOrders")
     expect(activitySectionOfAnchor("preop", "preop-sec-demographics")).toBe("preop:patient")
