@@ -65,5 +65,7 @@ describe("the web editing cues store", () => {
     expect(activitySectionOfAnchor("postop", "postop-sec-score")).toBe("postop:score")
     expect(activitySectionOfAnchor("preop", "preop-sec-unknown")).toBeNull()
     expect(activitySectionOfAnchor("preop", "postop-sec-score")).toBeNull()
+    expect(activitySectionOfAnchor("intraop", "intraop-sec-chart")).toBe("intraop")
+    expect(activitySectionOfAnchor("intraop", "intraop-sec-overview")).toBeNull()
   })
 })

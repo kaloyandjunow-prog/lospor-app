@@ -37,7 +37,8 @@ export function activitySectionOfAnchor(part: CaseActivityPart, anchorId: string
   const id = anchorId.slice(prefix.length)
   if (part === "preop") return PREOP_ANCHOR_KEY[id] ? caseActivitySection("preop", PREOP_ANCHOR_KEY[id]) : null
   if (part === "postop") return caseActivitySection("postop", id)
-  return caseActivitySection("intraop")
+  // Intraop is one place for the cues: the chart. Its other tabs carry no one.
+  return id === "chart" ? caseActivitySection("intraop") : null
 }
 
 const NOTHING_FOUND: Found = { anchors: [], links: [], lanes: [] }
@@ -63,6 +64,12 @@ function scan(part: CaseActivityPart): Found {
     }
   }
   return { anchors, links, lanes }
+}
+
+/** The section's card: the anchor itself, or the card it wraps. */
+function cardOf(el: HTMLElement): HTMLElement {
+  if (el.dataset.slot === "card") return el
+  return el.querySelector<HTMLElement>("[data-slot=card]") ?? (el.firstElementChild as HTMLElement | null) ?? el
 }
 
 /** A container of our own inside a page element, so React never has to reconcile a node it did not make. */
@@ -132,7 +139,7 @@ export function CaseActivityLayer({ caseId, part, enabled = true }: { caseId: st
     const lit: HTMLElement[] = []
     for (const anchor of found.anchors) {
       const by = view.glow.sections[anchor.key]
-      const target = (anchor.el.firstElementChild as HTMLElement | null) ?? anchor.el
+      const target = cardOf(anchor.el)
       if (by) { setGlow(target, view.colourOf(by)); lit.push(target) }
     }
     for (const [eventId, by] of Object.entries(view.glow.entries)) {
@@ -152,18 +159,20 @@ export function CaseActivityLayer({ caseId, part, enabled = true }: { caseId: st
     <>
       {glowing.map(item => <GlowTagSlot key={`g-${item.eventId}`} host={item.el} name={view.nameOf(item.by)} colour={view.colourOf(item.by)} />)}
       {found.links.map((link, index) => <PeopleSlot key={`l-${index}-${link.key}`} host={link.el} people={view.peopleAt(link.key)} view={view} inline={link.el.dataset.activityInline !== undefined} />)}
-      {found.lanes.map((lane, index) => <PeopleSlot key={`n-${index}-${lane.key}`} host={lane.el} people={view.peopleAt(lane.key)} view={view} inline />)}
+      {found.lanes.map((lane, index) => <PeopleSlot key={`n-${index}-${lane.key}`} host={lane.el} people={view.peopleAt(lane.key)} view={view} inline initialsOnly />)}
     </>
   )
 }
 
-function PeopleSlot({ host, people, view, inline = false }: { host: HTMLElement; people: ReturnType<CaseActivityView["peopleAt"]>; view: CaseActivityView; inline?: boolean }) {
+function PeopleSlot({ host, people, view, inline = false, initialsOnly = false }: { host: HTMLElement; people: ReturnType<CaseActivityView["peopleAt"]>; view: CaseActivityView; inline?: boolean; initialsOnly?: boolean }) {
   if (people.length === 0) return null
-  const slot = slotIn(host, "people", inline
+  const slot = slotIn(host, "people", initialsOnly
+    ? { position: "absolute", bottom: "4px", left: "6px", display: "flex", gap: "2px", pointerEvents: "none", zIndex: "5" }
+    : inline
     ? { display: "inline-flex", gap: "2px", marginLeft: "4px", verticalAlign: "middle" }
     : { position: "absolute", top: "-9px", right: "-6px", display: "flex", gap: "2px", pointerEvents: "none", zIndex: "5" })
   return createPortal(
-    <>{people.slice(0, 2).map(person => <ActivityChip key={person.userId} name={person.name} colour={view.colourOf(person.userId)} small short />)}</>,
+    <>{people.slice(0, 2).map(person => <ActivityChip key={person.userId} name={person.name} colour={view.colourOf(person.userId)} small short initialsOnly={initialsOnly} />)}</>,
     slot,
   )
 }
