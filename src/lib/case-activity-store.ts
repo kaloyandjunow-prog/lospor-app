@@ -87,7 +87,7 @@ function start(caseId: string): Store {
   const pollOnce = async () => {
     if (stopped) return
     const previous = store.snapshot.activity
-    const since = previous?.latestAt ? `?since=${encodeURIComponent(previous.latestAt)}` : ""
+    const since = previous?.revision ? `?rev=${encodeURIComponent(previous.revision)}` : previous?.latestAt ? `?since=${encodeURIComponent(previous.latestAt)}` : ""
     try {
       const response = await fetch(`/api/cases/${caseId}/activity${since}`, { signal: controller.signal, cache: "no-store" })
       if (!response.ok || stopped) return
