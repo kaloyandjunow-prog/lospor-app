@@ -51,18 +51,21 @@ export function useCaseActivityView(snapshot: CaseActivitySnapshot): CaseActivit
     if (person.section === section) return true
     return !section.includes(":") && splitCaseActivitySection(person.section).part === section
   }), [others])
-  return {
+  // The same object while nothing it is made of changed: what draws from it must not start over on every render.
+  return useMemo(() => ({
     enabled,
     you,
     others,
     colourOf,
     nameOf,
     peopleAt,
-    entry: id => (enabled ? activity?.entries[id] ?? null : null),
-    section: key => (enabled ? activity?.sections[key] ?? null : null),
-    glow: enabled ? glow : { entries: {}, sections: {}, fields: {} },
-  }
+    entry: (id: string) => (enabled ? activity?.entries[id] ?? null : null),
+    section: (key: string) => (enabled ? activity?.sections[key] ?? null : null),
+    glow: enabled ? glow : NO_GLOW,
+  }), [enabled, you, others, colourOf, nameOf, peopleAt, activity, glow])
 }
+
+const NO_GLOW: CaseActivitySnapshot["glow"] = { entries: {}, sections: {}, fields: {} }
 
 /** "Дихателни пътища", "Медикаменти", "Постоперативно": where a person is, in words. */
 export function useCaseActivitySectionLabel(): (section: string | null | undefined) => string {

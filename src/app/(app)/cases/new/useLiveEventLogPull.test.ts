@@ -67,12 +67,23 @@ describe("the web chart taking in a colleague's entries", () => {
     serve([mine, hers])
     const popup = document.createElement("div")
     popup.style.position = "fixed"
+    popup.getBoundingClientRect = () => ({ width: window.innerWidth, height: window.innerHeight } as DOMRect) // the dismiss layer
     document.body.appendChild(popup)
     expect(chartOverlayOpen()).toBe(true)
     const setEventLog = vi.fn()
     await expect(pullOnce("c1", { current: [mine] }, setEventLog)).resolves.toBe("busy")
     popup.remove()
     expect(chartOverlayOpen()).toBe(false)
+
+    // A standing bar, a corner widget or a toast is not a popup; a dialog or menu is, whatever its size.
+    const bar = document.createElement("div")
+    bar.style.position = "fixed"
+    bar.getBoundingClientRect = () => ({ width: window.innerWidth, height: 40 } as DOMRect)
+    document.body.appendChild(bar)
+    expect(chartOverlayOpen()).toBe(false)
+    bar.setAttribute("role", "dialog")
+    expect(chartOverlayOpen()).toBe(true)
+    bar.remove()
 
     window.dispatchEvent(new Event("keydown"))
     expect(chartLooksBusy()).toBe(true)
@@ -93,5 +104,14 @@ describe("the web chart taking in a colleague's entries", () => {
     expect(result.current.depth.past).toBe(0)
     act(() => { result.current.undoRef.current() })
     expect(onChange).toHaveBeenCalledTimes(1)
+  })
+
+  it("does not believe a press for ever: its release may have been outside the window", () => {
+    window.dispatchEvent(new Event("pointerdown"))
+    expect(chartLooksBusy(Date.now() + 1_000)).toBe(true)
+    expect(chartLooksBusy(Date.now() + 20_000)).toBe(false)
+    window.dispatchEvent(new Event("pointerdown"))
+    window.dispatchEvent(new Event("blur"))
+    expect(chartLooksBusy(Date.now() + 20_000)).toBe(false)
   })
 })

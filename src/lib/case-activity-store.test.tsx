@@ -2,7 +2,7 @@
 import { act, renderHook } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { CASE_ACTIVITY_GLOW_MS, CASE_ACTIVITY_POLL_MS } from "@lospor/core/case-activity"
-import { onCaseActivityFreshFields, reportCaseSection, useCaseActivityStore } from "./case-activity-store"
+import { STORE_GRACE_MS, onCaseActivityFreshFields, reportCaseSection, useCaseActivityStore } from "./case-activity-store"
 import { activitySectionOfAnchor } from "@/components/case-activity/CaseActivityLayer"
 
 const people = [{ name: "Иван", you: true, userId: "ivan", section: null }, { name: "Мария", you: false, userId: "maria", section: "preop:airway" }]
@@ -25,7 +25,8 @@ function serve(activityOn: { value: boolean }, answers: unknown[]) {
 
 describe("the web editing cues store", () => {
   beforeEach(() => { vi.useFakeTimers() })
-  afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals() })
+  // A closed screen's store leaves after its grace: let that happen inside the test it belongs to.
+  afterEach(async () => { await vi.advanceTimersByTimeAsync(STORE_GRACE_MS); vi.useRealTimers(); vi.unstubAllGlobals() })
 
   it("asks who changed what only while the hospital has the cues on", async () => {
     const fetchMock = serve({ value: false }, [{ enabled: false }])
@@ -56,6 +57,25 @@ describe("the web editing cues store", () => {
     const posts = fetchMock.mock.calls.filter(call => (call[1] as RequestInit | undefined)?.method === "POST")
     expect(JSON.parse(String((posts.at(-1)![1] as RequestInit).body))).toMatchObject({ section: "preop:airway" })
     unmount()
+    await act(async () => { await vi.advanceTimersByTimeAsync(STORE_GRACE_MS) })
+    expect((fetchMock.mock.calls.at(-1)![1] as RequestInit).method).toBe("DELETE")
+  })
+
+  it("keeps the store, and the section it reported, when the screen is closed and opened again at once", async () => {
+    const fetchMock = serve({ value: true }, [])
+    vi.stubGlobal("fetch", fetchMock)
+    const first = renderHook(() => useCaseActivityStore("case-remount"))
+    await act(async () => { await vi.advanceTimersByTimeAsync(0) })
+    act(() => reportCaseSection("case-remount", "preop:airway"))
+    const before = fetchMock.mock.calls.length
+    first.unmount()
+    const second = renderHook(() => useCaseActivityStore("case-remount"))
+    await act(async () => { await vi.advanceTimersByTimeAsync(STORE_GRACE_MS * 2) })
+    // No "left" was sent, and no second start: the same store carried on, with its section.
+    expect(fetchMock.mock.calls.slice(before).some(call => (call[1] as RequestInit | undefined)?.method === "DELETE")).toBe(false)
+    expect(fetchMock.mock.calls.slice(before).some(call => (call[1] as RequestInit | undefined)?.method === "POST" && !JSON.parse(String((call[1] as RequestInit).body)).section)).toBe(false)
+    second.unmount()
+    await act(async () => { await vi.advanceTimersByTimeAsync(STORE_GRACE_MS) })
     expect((fetchMock.mock.calls.at(-1)![1] as RequestInit).method).toBe("DELETE")
   })
 
@@ -105,6 +125,7 @@ describe("the web editing cues store", () => {
     expect(calls("POST")).toBe(postsHidden + 1)
     spy.mockRestore()
     unmount()
+    await act(async () => { await vi.advanceTimersByTimeAsync(STORE_GRACE_MS) })
   })
 
   it("names the web's anchors by the section keys the apps share", () => {

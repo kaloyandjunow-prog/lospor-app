@@ -41,11 +41,12 @@ export function activitySectionOfAnchor(part: CaseActivityPart, anchorId: string
   return id === "chart" ? caseActivitySection("intraop") : null
 }
 
-const NOTHING_FOUND: Found = { anchors: [], links: [], lanes: [] }
+const NOTHING_FOUND: Found = { anchors: [], links: [], lanes: [], points: [] }
 
-type Found = { anchors: { el: HTMLElement; key: string }[]; links: { el: HTMLElement; key: string }[]; lanes: { el: HTMLElement; key: string }[] }
+type Spot = { el: HTMLElement; key: string }
+type Found = { anchors: Spot[]; links: Spot[]; lanes: Spot[]; /** The chart entries that glow now, by event id. */ points: Spot[] }
 
-function scan(part: CaseActivityPart): Found {
+function scan(part: CaseActivityPart, glowingEntries: string[]): Found {
   const anchors: Found["anchors"] = []
   for (const el of document.querySelectorAll<HTMLElement>(`[id^="${part}-sec-"]`)) {
     const key = activitySectionOfAnchor(part, el.id)
@@ -63,7 +64,28 @@ function scan(part: CaseActivityPart): Found {
       if (lane) lanes.push({ el, key: caseActivitySection("intraop", lane) })
     }
   }
-  return { anchors, links, lanes }
+  const points: Found["points"] = []
+  for (const eventId of glowingEntries) {
+    for (const el of document.querySelectorAll<HTMLElement>(`[data-tt-point="${CSS.escape(eventId)}"]`)) points.push({ el, key: eventId })
+  }
+  return { anchors, links, lanes, points }
+}
+
+const sameElements = (a: { el: HTMLElement; key: string }[], b: { el: HTMLElement; key: string }[]) =>
+  a.length === b.length && a.every((item, index) => item.el === b[index].el && item.key === b[index].key)
+
+/** The same page elements as before: a look that finds nothing new changes nothing, so nothing is redrawn. */
+const sameFound = (a: Found, b: Found) =>
+  sameElements(a.anchors, b.anchors) && sameElements(a.links, b.links) && sameElements(a.lanes, b.lanes) && sameElements(a.points, b.points)
+
+/** Take one of our containers out of the page again, and the positioning it needed. */
+function removeSlot(slot: HTMLElement) {
+  const host = slot.parentElement
+  slot.remove()
+  if (host && host.dataset.activityPositioned !== undefined && !host.querySelector(":scope > [data-activity-slot]")) {
+    delete host.dataset.activityPositioned
+    host.style.removeProperty("position")
+  }
 }
 
 /** The section's card: the anchor itself, or the card it wraps. */
@@ -83,7 +105,7 @@ function slotIn(host: HTMLElement, name: string, style: Partial<CSSStyleDeclarat
     slot = document.createElement("span")
     slot.dataset.activitySlot = name
     Object.assign(slot.style, style)
-    if (getComputedStyle(host).position === "static") host.style.position = "relative"
+    if (getComputedStyle(host).position === "static") { host.style.position = "relative"; host.dataset.activityPositioned = "" }
     host.appendChild(slot)
   }
   return slot
@@ -107,17 +129,29 @@ export function CaseActivityLayer({ caseId, part, enabled = true }: { caseId: st
   const snapshot = useCaseActivityStore(caseId, enabled && !!part)
   const view = useCaseActivityView(snapshot)
   const [scanned, setFound] = useState<Found>(NOTHING_FOUND)
+  // The entries glowing now, as one stable text: the look below starts again when they change, and finds their elements.
+  const glowKey = Object.keys(view.glow.entries).sort().join("\u0001")
   const on = view.enabled && !!part && !!caseId
   const found = on ? scanned : NOTHING_FOUND
 
   // What the page shows changes as it loads and as tabs switch: look again now and then (cheap selectors).
   useEffect(() => {
     if (!on || !part) return
-    const look = () => setFound(scan(part))
+    const ids = glowKey ? glowKey.split("\u0001") : []
+    const look = () => setFound(previous => { const next = scan(part, ids); return sameFound(previous, next) ? previous : next })
     const first = setTimeout(look, 0)
     const timer = setInterval(look, 2_000)
     return () => { clearTimeout(first); clearInterval(timer) }
-  }, [on, part])
+  }, [on, part, glowKey])
+
+  // Our containers are taken out again when nobody is in them (a person left a section), and when the layer closes.
+  useEffect(() => {
+    if (!on) return
+    for (const slot of document.querySelectorAll<HTMLElement>("[data-activity-slot]")) if (!slot.firstChild) removeSlot(slot)
+  })
+  useEffect(() => () => {
+    for (const slot of document.querySelectorAll<HTMLElement>("[data-activity-slot]")) removeSlot(slot)
+  }, [])
 
   // Which section is on screen: the first anchor in the upper part of the window.
   useEffect(() => {
@@ -146,19 +180,18 @@ export function CaseActivityLayer({ caseId, part, enabled = true }: { caseId: st
       const target = cardOf(anchor.el)
       if (by) { setGlow(target, view.colourOf(by)); lit.push(target) }
     }
-    for (const [eventId, by] of Object.entries(view.glow.entries)) {
-      for (const el of document.querySelectorAll<HTMLElement>(`[data-tt-point="${CSS.escape(eventId)}"]`)) {
-        setGlow(el, view.colourOf(by))
-        lit.push(el)
-      }
+    for (const point of found.points) {
+      const by = view.glow.entries[point.key]
+      if (!by) continue
+      setGlow(point.el, view.colourOf(by))
+      lit.push(point.el)
     }
     return () => { for (const el of lit) setGlow(el, null) }
-  }, [found.anchors, on, view])
+  }, [found.anchors, found.points, on, view])
 
   if (!on) return null
   // The entries glowing now, each with its tag of initials.
-  const glowing = Object.entries(view.glow.entries).flatMap(([eventId, by]) =>
-    [...document.querySelectorAll<HTMLElement>(`[data-tt-point="${CSS.escape(eventId)}"]`)].map(el => ({ el, by, eventId })))
+  const glowing = found.points.flatMap(point => (view.glow.entries[point.key] ? [{ el: point.el, by: view.glow.entries[point.key], eventId: point.key }] : []))
   return (
     <>
       {glowing.map(item => <GlowTagSlot key={`g-${item.eventId}`} host={item.el} name={view.nameOf(item.by)} colour={view.colourOf(item.by)} />)}

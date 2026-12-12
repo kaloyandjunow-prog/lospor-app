@@ -669,7 +669,7 @@ export default function NewCasePage() {
           />
         )}
         {!loading && step === 2 && (
-          <PostopForm focus={searchParams.get("focus")}
+          <PostopForm focus={searchParams.get("focus")} caseId={caseId}
             rejectedFields={rejections.postop}
             defaultValues={postopData ?? undefined}
             clinicalMode={preopData?.clinicalMode ?? "ADULT"}

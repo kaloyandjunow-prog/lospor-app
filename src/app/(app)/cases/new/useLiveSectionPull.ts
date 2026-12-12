@@ -29,12 +29,12 @@ type CaseRecord = { clinicalMode?: PreopData["clinicalMode"]; preop?: CaseDetail
  * the last 3 s, a popup open), then reads the case and fills in the fields that differ. The case is read again
  * if this screen saved meanwhile. The confirmed copy and revision move with it, so the next save sends only
  * what is typed after, and is not refused as stale.
- *
- * Without a case id it follows the case the cues are watching: the editing page watches only the case it shows.
+ * Only for the case it is given: a form with no case yet (a new case before its first save) has nothing to follow.
  */
 export function useLiveSectionPull(part: Part, form: Form, caseId?: string | null) {
   const formRef = useLatestRef(form)
   useEffect(() => {
+    if (!caseId) return
     let timer: ReturnType<typeof setTimeout> | null = null
     let stopped = false
     // One read at a time: a change that arrives while one is under way is read after it, not alongside it.
@@ -52,7 +52,7 @@ export function useLiveSectionPull(part: Part, form: Form, caseId?: string | nul
       timer = setTimeout(() => { void attempt(id) }, done === "done" ? 0 : LIVE_PULL_RETRY_MS)
     }
     const off = onCaseActivityFreshFields((changedCase, changedPart) => {
-      if ((caseId && changedCase !== caseId) || changedPart !== part) return
+      if (changedCase !== caseId || changedPart !== part) return
       if (running) again = true
       else if (!timer) void attempt(changedCase)
     })

@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useSyncExternalStore } from "react"
+import { useEffect, useMemo, useSyncExternalStore } from "react"
 import { CASE_PRESENCE_HEARTBEAT_MS, type CasePresence } from "@lospor/core/case-presence"
 import {
   CASE_ACTIVITY_GLOW_MS,
@@ -32,12 +32,16 @@ type Store = {
   snapshot: CaseActivitySnapshot
   listeners: Set<() => void>
   users: number
+  /** Set while the last screen has gone and the store waits a moment to see whether another takes its place. */
+  stopTimer: ReturnType<typeof setTimeout> | null
   section: CaseActivitySection | null
   stop: () => void
   report: () => void
 }
 
 const stores = new Map<string, Store>()
+/** How long a store with no screen left waits before it leaves the case. */
+export const STORE_GRACE_MS = 400
 /** Changes this long before the cues started are read again on their first answer (clocks differ; a read is harmless). */
 const MISSED_AT_OPEN_MS = 30_000
 /** The case the page is showing, for components that are not handed its id (the chart's lanes, its menu). */
@@ -55,7 +59,7 @@ function emit(store: Store, next: Partial<CaseActivitySnapshot>) {
 }
 
 function start(caseId: string): Store {
-  const store: Store = { snapshot: { ...EMPTY, caseId }, listeners: new Set(), users: 0, section: null, stop: () => {}, report: () => {} }
+  const store: Store = { snapshot: { ...EMPTY, caseId }, listeners: new Set(), users: 0, stopTimer: null, section: null, stop: () => {}, report: () => {} }
   const deviceId = getDeviceId()
   const url = `/api/cases/${caseId}/presence`
   const controller = new AbortController()
@@ -181,6 +185,7 @@ function acquire(caseId: string): Store {
     store = start(caseId)
     stores.set(caseId, store)
   }
+  if (store.stopTimer) { clearTimeout(store.stopTimer); store.stopTimer = null }
   store.users += 1
   current = caseId
   for (const listener of currentListeners) listener()
@@ -190,8 +195,14 @@ function acquire(caseId: string): Store {
 function release(caseId: string, store: Store) {
   store.users -= 1
   if (store.users > 0) return
-  store.stop()
-  if (stores.get(caseId) === store) stores.delete(caseId)
+  // A screen that is closed and opened again at once (a remount, the next step of the same case) takes the store
+  // over: otherwise the new one's first report could reach the server before the old one's "left", and the person
+  // would be missing from the case, and without a section, until the next heartbeat.
+  store.stopTimer = setTimeout(() => {
+    store.stopTimer = null
+    store.stop()
+    if (stores.get(caseId) === store) stores.delete(caseId)
+  }, STORE_GRACE_MS)
   if (current === caseId) {
     current = null
     for (const listener of currentListeners) listener()
@@ -228,7 +239,8 @@ export function useCaseActivityStore(caseId: string | null | undefined, enabled 
     const store = acquire(id)
     return () => release(id, store)
   }, [id])
-  return useSyncExternalStore(subscribeTo(id), () => (id ? stores.get(id)?.snapshot ?? EMPTY : EMPTY), () => EMPTY)
+  const subscribe = useMemo(() => subscribeTo(id), [id])
+  return useSyncExternalStore(subscribe, () => (id ? stores.get(id)?.snapshot ?? EMPTY : EMPTY), () => EMPTY)
 }
 
 /** The case the page has open, for the chart's lanes and menu. Reads only; the page's own reader reports. */

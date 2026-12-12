@@ -26,18 +26,26 @@ export function useLiveEventLogPull(
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | null = null
     let stopped = false
+    // One read at a time: an entry that arrives while one is under way is read once after it, not alongside it.
+    let running = false
+    let again = false
 
     const attempt = async (caseId: string) => {
       timer = null
-      if (stopped || caseIdRef.current !== caseId) return
+      if (stopped || running || caseIdRef.current !== caseId) return
+      running = true
+      again = false
       const done = await pullOnce(caseId, logRef, setEventLog).catch(() => "busy" as const)
-      if (stopped || done === "done") return
-      timer = setTimeout(() => { void attempt(caseId) }, LIVE_PULL_RETRY_MS)
+      running = false
+      if (stopped) return
+      if (done === "done" && !again) return
+      timer = setTimeout(() => { void attempt(caseId) }, done === "done" ? 0 : LIVE_PULL_RETRY_MS)
     }
 
     const off = onCaseActivityFreshEntries(caseId => {
       if (caseId !== caseIdRef.current) return
-      if (!timer) void attempt(caseId)
+      if (running) again = true
+      else if (!timer) void attempt(caseId)
     })
     return () => {
       stopped = true

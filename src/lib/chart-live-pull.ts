@@ -18,18 +18,23 @@ let installed = false
 let pressed = false
 let dragging = false
 let lastActive = 0
+/** When the press or drag began: a release outside the window may never be heard, so a hold is believed only so long. */
+let heldSince = 0
+const MAX_HOLD_MS = 15_000
 
 function install() {
   if (installed || typeof window === "undefined") return
   installed = true
   const touch = () => { lastActive = Date.now() }
-  window.addEventListener("pointerdown", () => { pressed = true; touch() }, true)
+  window.addEventListener("pointerdown", () => { pressed = true; heldSince = Date.now(); touch() }, true)
   window.addEventListener("pointerup", () => { pressed = false; touch() }, true)
   window.addEventListener("pointercancel", () => { pressed = false; touch() }, true)
   window.addEventListener("keydown", touch, true)
-  window.addEventListener("dragstart", () => { dragging = true; touch() }, true)
+  window.addEventListener("dragstart", () => { dragging = true; heldSince = Date.now(); touch() }, true)
   window.addEventListener("dragend", () => { dragging = false; touch() }, true)
   window.addEventListener("drop", () => { dragging = false; touch() }, true)
+  // The window lost focus mid-press (released elsewhere): nothing is held any more.
+  window.addEventListener("blur", () => { pressed = false; dragging = false }, true)
 }
 install()
 
@@ -38,16 +43,22 @@ const NOT_AN_OVERLAY = new Set(["SCRIPT", "STYLE", "LINK", "TEMPLATE", "NOSCRIPT
 /**
  * Whether a popup, menu or dialog is open: each of them is drawn straight into the page's body (or the
  * full-screen element) with a fixed position, usually a full-screen layer that closes it. Notices (a section)
- * and the browser's own elements (custom tags) are not popups. A layer that never takes a tap (pointer-events none)
- * or is marked data-not-an-overlay (a standing banner or toast) is not one either: it would otherwise hold every
- * colleague's change back for as long as it stayed on screen.
+ * and the browser's own elements (custom tags) are not popups. Only a layer that covers the window (the dismiss
+ * layer every popup and dialog here puts behind itself), or is a dialog or menu by its role, counts: a standing
+ * header, footer, banner, toast or corner widget would otherwise hold every colleague's change back for as long as
+ * it stayed on screen. A layer that never takes a tap (pointer-events none), or is marked data-not-an-overlay, does not.
  */
+const POPUP_ROLES = "[role=dialog], [role=alertdialog], [role=menu], [role=listbox]"
+
 export function chartOverlayOpen(host: HTMLElement = portalHost()): boolean {
   for (const el of Array.from(host.children)) {
     if (NOT_AN_OVERLAY.has(el.tagName) || el.tagName.includes("-") || !(el instanceof HTMLElement)) continue
     if (el.dataset.activitySlot !== undefined || el.dataset.notAnOverlay !== undefined) continue
     const style = getComputedStyle(el)
-    if (style.position === "fixed" && style.pointerEvents !== "none") return true
+    if (style.position !== "fixed" || style.pointerEvents === "none") continue
+    if (el.matches(POPUP_ROLES) || el.querySelector(POPUP_ROLES)) return true
+    const box = el.getBoundingClientRect()
+    if (box.width >= window.innerWidth * 0.9 && box.height >= window.innerHeight * 0.9) return true
   }
   return false
 }
@@ -59,9 +70,14 @@ function editingInChart(): boolean {
   return !!active.closest("[data-intraop-chart-root]") || active.closest("main") === null
 }
 
+/** A press or drag counts while it lasts, but not for ever: its release may have happened where we could not hear it. */
+function holding(now: number): boolean {
+  return (pressed || dragging) && now - heldSince < MAX_HOLD_MS
+}
+
 export function chartLooksBusy(now = Date.now()): boolean {
   if (typeof document === "undefined") return true
-  return pressed || dragging || now - lastActive < CHART_QUIET_MS || editingInChart() || chartOverlayOpen()
+  return holding(now) || now - lastActive < CHART_QUIET_MS || editingInChart() || chartOverlayOpen()
 }
 
 /** Typing anywhere in the page, or a box left with the cursor in it. */
@@ -77,12 +93,13 @@ function editingText(): boolean {
  */
 export function formLooksBusy(now = Date.now()): boolean {
   if (typeof document === "undefined") return true
-  return pressed || dragging || now - lastActive < CHART_QUIET_MS || editingText() || chartOverlayOpen()
+  return holding(now) || now - lastActive < CHART_QUIET_MS || editingText() || chartOverlayOpen()
 }
 
 /** For tests: forget what was tapped. */
 export function resetChartActivityForTests() {
   pressed = false
   dragging = false
+  heldSince = 0
   lastActive = 0
 }
