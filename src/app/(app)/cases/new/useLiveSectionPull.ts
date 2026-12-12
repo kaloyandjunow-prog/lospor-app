@@ -56,6 +56,9 @@ export function useLiveSectionPull(part: Part, form: Form, caseId?: string | nul
   }, [caseId, part, formRef])
 }
 
+/** What an emptied field holds in a form: the saved copy has none (the mappers turn "nothing" into undefined). */
+const emptied = (held: unknown) => Array.isArray(held) ? [] : typeof held === "string" ? "" : undefined
+
 const payloadOf = (part: Part, values: Values) => sectionPayload(part, values as PreopData & PostopData)
 const unsaved = (caseId: string, part: Part, form: Form) => autosaveManager.hasUnsavedChanges(caseId, part, payloadOf(part, form.getValues()))
 
@@ -71,10 +74,13 @@ export async function pullSectionOnce(caseId: string, part: Part, form: Form): P
   if (formLooksBusy() || unsaved(caseId, part, form) || autosaveManager.getRevision(caseId, part) !== revision) return "busy"
   const theirs = (part === "preop" ? dbPreopToForm(saved as CaseDetailPreop, record.clinicalMode) : dbPostopToForm(saved as CaseDetailPostop)) as Values
   const current = form.getValues()
-  const keys = differingFieldKeys(current, theirs)
+  // A field the other person emptied comes back from the server as nothing: it empties here too, or this screen
+  // would go on showing it, record it as saved, and could write it back.
+  const keys = differingFieldKeys(current, theirs, { undefinedClears: true })
+  const incoming = (key: string) => theirs[key] === undefined ? emptied(current[key]) : theirs[key]
   const merged = { ...current }
-  for (const key of keys) merged[key] = theirs[key]
+  for (const key of keys) merged[key] = incoming(key)
   autosaveManager.hydrateSection(caseId, part, payloadOf(part, merged), saved.syncRevision ?? saved.updatedAt ?? null)
-  for (const key of keys) form.setValue(key, theirs[key], { shouldDirty: false })
+  for (const key of keys) form.setValue(key, incoming(key), { shouldDirty: false })
   return "done"
 }

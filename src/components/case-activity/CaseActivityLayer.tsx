@@ -72,7 +72,11 @@ function cardOf(el: HTMLElement): HTMLElement {
   return el.querySelector<HTMLElement>("[data-slot=card]") ?? (el.firstElementChild as HTMLElement | null) ?? el
 }
 
-/** A container of our own inside a page element, so React never has to reconcile a node it did not make. */
+/**
+ * A container of our own inside a page element, so React never has to reconcile a node it did not make. Called
+ * while drawing, but it only ever finds the container it made before or makes it once, so drawing twice is the same
+ * as drawing once (state cannot be set from an effect here: the lint rule forbids it, and the portal needs it now).
+ */
 function slotIn(host: HTMLElement, name: string, style: Partial<CSSStyleDeclaration>): HTMLElement {
   let slot = host.querySelector<HTMLElement>(`:scope > [data-activity-slot="${name}"]`)
   if (!slot) {

@@ -59,6 +59,15 @@ describe("an open form taking in a colleague's change", () => {
     expect(payload.disposition).toBe("ICU")
   })
 
+  it("empties a field the colleague emptied, and records it as saved", async () => {
+    serve({ disposition: "ICU", dispositionNotes: null })
+    const f = form({ disposition: "ICU", dispositionNotes: "Oxygen overnight", ...UNOBTAINABLE })
+    await expect(pullSectionOnce("c1", "postop", f)).resolves.toBe("done")
+    expect(f.setValue).toHaveBeenCalledWith("dispositionNotes", "", { shouldDirty: false })
+    expect(f.state.dispositionNotes).toBe("")
+    expect((manager.hydrate[0] as unknown[])[2]).toMatchObject({ dispositionNotes: "" })
+  })
+
   it("waits while something typed here is still to be saved, without reading", async () => {
     serve({ disposition: "ICU" })
     manager.unsaved = true

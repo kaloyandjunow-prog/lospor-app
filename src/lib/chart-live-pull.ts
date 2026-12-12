@@ -38,13 +38,16 @@ const NOT_AN_OVERLAY = new Set(["SCRIPT", "STYLE", "LINK", "TEMPLATE", "NOSCRIPT
 /**
  * Whether a popup, menu or dialog is open: each of them is drawn straight into the page's body (or the
  * full-screen element) with a fixed position, usually a full-screen layer that closes it. Notices (a section)
- * and the browser's own elements (custom tags) are not popups.
+ * and the browser's own elements (custom tags) are not popups. A layer that never takes a tap (pointer-events none)
+ * or is marked data-not-an-overlay (a standing banner or toast) is not one either: it would otherwise hold every
+ * colleague's change back for as long as it stayed on screen.
  */
 export function chartOverlayOpen(host: HTMLElement = portalHost()): boolean {
   for (const el of Array.from(host.children)) {
     if (NOT_AN_OVERLAY.has(el.tagName) || el.tagName.includes("-") || !(el instanceof HTMLElement)) continue
-    if (el.dataset.activitySlot !== undefined) continue
-    if (getComputedStyle(el).position === "fixed") return true
+    if (el.dataset.activitySlot !== undefined || el.dataset.notAnOverlay !== undefined) continue
+    const style = getComputedStyle(el)
+    if (style.position === "fixed" && style.pointerEvents !== "none") return true
   }
   return false
 }
