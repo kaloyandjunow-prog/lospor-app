@@ -5,6 +5,7 @@ import { useState, useEffect, useMemo, useCallback } from "react"
 import { PreopErrorSummary } from "@/components/forms/PreopErrorSummary"
 import { preopFocusTab, preopSectionForErrors, scrollToReadiness, useScrollToReadiness } from "@/lib/readiness-focus"
 import { usePreopAutosave } from "@/lib/use-preop-autosave"
+import { useLiveSectionPull } from "@/app/(app)/cases/new/useLiveSectionPull"
 import { missingPreopFields } from "@/lib/preop-validation"
 import { useFieldErrorClearing } from "@/components/forms/use-field-error-clearing"
 import { useForm, Controller, type Resolver } from "react-hook-form"
@@ -289,16 +290,15 @@ export function PreopForm({ defaultValues, onSubmit, onAutoSave, layoutMode = "s
 
   // ── Debounced auto-save — subscription callback instead of JSON.stringify ────
 
-  // Debounce, in-flight tracking and flush are one mechanism, so they live
-  // together in @/lib/use-preop-autosave. `flush` is what the AI advisor
-  // calls before reading the case back: consent is a form field, and the read
-  // has to happen after it is persisted rather than racing it.
+  // Debounce, in-flight tracking and flush are one mechanism, together in @/lib/use-preop-autosave. `flush` is what the
+  // AI advisor calls before reading the case back: consent is a form field, so the read must follow its save.
   const { flush: flushSave } = usePreopAutosave({
     watch: watch as unknown as Parameters<typeof usePreopAutosave>[0]["watch"],
     getValues: getValues as unknown as () => Record<string, unknown>,
     onAutoSave: onAutoSave as unknown as Parameters<typeof usePreopAutosave>[0]["onAutoSave"],
     disabled: pediatricRecordReadOnly,
   })
+  useLiveSectionPull("preop", { getValues, setValue } as unknown as Parameters<typeof useLiveSectionPull>[1], caseId)
   const airwayUTO = !!watch("airwayUnobtainable")
   const [selectedTab, setActiveTab] = useState<"patient" | "ai" | "case" | "history" | "exam" | "risk" | "plan">(() => preopFocusTab(focus) ?? "patient")
   // AI switched off in Status while its tab is open: show the patient tab, not an empty page.

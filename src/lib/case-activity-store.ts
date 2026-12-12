@@ -38,11 +38,15 @@ type Store = {
 }
 
 const stores = new Map<string, Store>()
+/** Changes this long before the cues started are read again on their first answer (clocks differ; a read is harmless). */
+const MISSED_AT_OPEN_MS = 30_000
 /** The case the page is showing, for components that are not handed its id (the chart's lanes, its menu). */
 let current: string | null = null
 const currentListeners = new Set<() => void>()
 /** Told the case id as soon as another person's new or changed chart entry is seen. */
 const freshEntryListeners = new Set<(caseId: string) => void>()
+/** Told the case id and part ("preop", "postop") as soon as another person's changed field there is seen. */
+const freshFieldListeners = new Set<(caseId: string, part: "preop" | "postop") => void>()
 
 function emit(store: Store, next: Partial<CaseActivitySnapshot>) {
   store.snapshot = { ...store.snapshot, ...next }
@@ -55,6 +59,7 @@ function start(caseId: string): Store {
   const deviceId = getDeviceId()
   const url = `/api/cases/${caseId}/presence`
   const controller = new AbortController()
+  const startedAt = Date.now()
   let stopped = false
   let poller: ReturnType<typeof setInterval> | null = null
   const glowTimers = new Set<ReturnType<typeof setTimeout>>()
@@ -86,8 +91,13 @@ function start(caseId: string): Store {
           fields: { ...store.snapshot.glow.fields, ...fresh.fields },
         },
       })
+      // The first answer glows nothing (what was there on opening is not news), but this screen may have read the
+      // case a moment before another person's change: the chart and the forms read again for those.
+      const heard = previous ? fresh : caseActivityFresh({ ...answer, latestAt: new Date(startedAt - MISSED_AT_OPEN_MS).toISOString() }, answer)
+      if (Object.keys(heard.entries).length > 0) for (const listener of freshEntryListeners) listener(caseId)
+      const parts = new Set(Object.keys(heard.fields).map(key => key.slice(0, key.indexOf("."))))
+      for (const part of ["preop", "postop"] as const) if (parts.has(part)) for (const listener of freshFieldListeners) listener(caseId, part)
       if (Object.keys(fresh.entries).length + Object.keys(fresh.sections).length + Object.keys(fresh.fields).length === 0) return
-      if (Object.keys(fresh.entries).length > 0) for (const listener of freshEntryListeners) listener(caseId)
       const timer = setTimeout(() => {
         glowTimers.delete(timer)
         const left = { entries: { ...store.snapshot.glow.entries }, sections: { ...store.snapshot.glow.sections }, fields: { ...store.snapshot.glow.fields } }
@@ -203,6 +213,12 @@ export function reportCaseSection(caseId: string, section: CaseActivitySection |
   if (!store || store.section === section) return
   store.section = section
   store.report()
+}
+
+/** Hears of another person's changed preop or postop field the moment the editing cues see it; returns the unsubscribe. */
+export function onCaseActivityFreshFields(listener: (caseId: string, part: "preop" | "postop") => void): () => void {
+  freshFieldListeners.add(listener)
+  return () => { freshFieldListeners.delete(listener) }
 }
 
 /** Hears of another person's new or changed chart entry the moment the editing cues see it; returns the unsubscribe. */

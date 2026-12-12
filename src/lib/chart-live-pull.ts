@@ -61,6 +61,22 @@ export function chartLooksBusy(now = Date.now()): boolean {
   return pressed || dragging || now - lastActive < CHART_QUIET_MS || editingInChart() || chartOverlayOpen()
 }
 
+/** Typing anywhere in the page, or a box left with the cursor in it. */
+function editingText(): boolean {
+  const active = document.activeElement
+  if (!active || !active.matches("textarea, select, [contenteditable=''], [contenteditable='true'], input")) return false
+  return !(active instanceof HTMLInputElement) || !["checkbox", "radio", "button", "submit", "range"].includes(active.type)
+}
+
+/**
+ * When a preop or postop form may take in a colleague's change (10.15.0): as for the chart, and also not while
+ * the cursor is in any box -- a value replaced under it would jump the cursor or swallow what is typed next.
+ */
+export function formLooksBusy(now = Date.now()): boolean {
+  if (typeof document === "undefined") return true
+  return pressed || dragging || now - lastActive < CHART_QUIET_MS || editingText() || chartOverlayOpen()
+}
+
 /** For tests: forget what was tapped. */
 export function resetChartActivityForTests() {
   pressed = false

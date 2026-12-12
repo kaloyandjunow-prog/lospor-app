@@ -2,6 +2,8 @@ import { test, expect, type APIRequestContext, type Page } from "@playwright/tes
 import { createRequire } from "node:module"
 import { join } from "node:path"
 import { contextFor, JSON_HEADERS } from "./roles"
+import { E2E_HOD_A_EMAIL } from "./credentials"
+import { openPhone, openPhonePreop } from "./pwa"
 
 /**
  * Editing cues and the live web chart (10.15.0): with the hospital's switch on, an entry another person makes
@@ -104,3 +106,138 @@ for (const on of [true, false]) {
     }
   })
 }
+
+// A colleague's saved preop or postop change comes into the open form, web and tablet, without a reload; and the
+// person at the form can go on editing on top of it (their next save is not refused as stale, nor does it undo it).
+async function patchSection(request: APIRequestContext, id: string, part: "preop" | "postop", data: Record<string, unknown>) {
+  const body = await (await request.get(`/api/cases/${id}`)).json() as Record<string, { syncRevision?: number } | null>
+  const revision = body[part]?.syncRevision
+  const response = await request.patch(`/api/cases/${id}`, {
+    headers: { ...JSON_HEADERS, ...(revision != null ? { [`x-lospor-${part}-revision`]: String(revision) } : {}) },
+    data: { [part]: data },
+  })
+  expect(response.status(), await response.text()).toBe(200)
+}
+
+async function saved(request: APIRequestContext, id: string, part: "preop" | "postop", field: string) {
+  const body = await (await request.get(`/api/cases/${id}`)).json() as Record<string, Record<string, unknown> | null>
+  return body[part]?.[field] ?? null
+}
+
+const SECTION_CASE = {
+  preop: { ageYears: 58, sex: "FEMALE", heightCm: 165, weightKg: 70, clinicalMode: "ADULT", diagnoses: [{ label: "Cholelithiasis" }] },
+}
+
+test.describe("a colleague's preop and postop changes", () => {
+  test.beforeAll(async () => { await setCues(true) })
+  test.afterAll(async () => { await setCues(null) })
+
+  test("come into the web preop form, and the doctor edits on top", async ({ browser }) => {
+    const doctorContext = await contextFor(browser, "hod-a")
+    const colleagueContext = await contextFor(browser, "admin")
+    const doctor = await doctorContext.newPage()
+    let caseId: string | null = null
+    try {
+      const created = await doctorContext.request.post("/api/cases", { headers: JSON_HEADERS, data: SECTION_CASE })
+      expect(created.status(), await created.text()).toBe(201)
+      caseId = (await created.json() as { id: string }).id
+      await doctor.addInitScript(() => window.localStorage.setItem("tourCompleted", "1"))
+      await doctor.goto(`/cases/new?continue=${caseId}&step=0`, { waitUntil: "domcontentloaded" })
+      const notes = doctor.locator('textarea[name="teamNotes"]')
+      await notes.waitFor({ state: "visible", timeout: 60_000 })
+      // At once, before the cues' first answer: a change made in that moment must not be missed.
+      await doctor.waitForTimeout(1_000)
+
+      await patchSection(colleagueContext.request, caseId, "preop", { teamNotes: "Theatre 4" })
+      await expect(notes, "the colleague's notes arrive without a reload").toHaveValue("Theatre 4", { timeout: 25_000 })
+
+      await notes.click()
+      await notes.press("End")
+      await notes.pressSequentially(", list at 08:30", { delay: 20 })
+      await notes.blur()
+      await expect.poll(() => saved(doctorContext.request, caseId!, "preop", "teamNotes"), { timeout: 20_000 }).toBe("Theatre 4, list at 08:30")
+    } finally {
+      if (caseId) await doctorContext.request.delete(`/api/cases/${caseId}`, { headers: JSON_HEADERS }).catch(() => {})
+      await doctorContext.close()
+      await colleagueContext.close()
+    }
+  })
+
+  test("come into the web postop form", async ({ browser }) => {
+    const doctorContext = await contextFor(browser, "hod-a")
+    const colleagueContext = await contextFor(browser, "admin")
+    const doctor = await doctorContext.newPage()
+    let caseId: string | null = null
+    try {
+      const created = await doctorContext.request.post("/api/cases", { headers: JSON_HEADERS, data: SECTION_CASE })
+      expect(created.status(), await created.text()).toBe(201)
+      caseId = (await created.json() as { id: string }).id
+      await patchSection(doctorContext.request, caseId, "postop", { disposition: "WARD" })
+      await doctor.addInitScript(() => window.localStorage.setItem("tourCompleted", "1"))
+      await doctor.goto(`/cases/new?continue=${caseId}&step=2`, { waitUntil: "domcontentloaded" })
+      const notes = doctor.locator('textarea[name="dispositionNotes"]')
+      await notes.waitFor({ state: "visible", timeout: 60_000 })
+      await doctor.waitForTimeout(4_000)
+
+      await patchSection(colleagueContext.request, caseId, "postop", { dispositionNotes: "Oxygen 2 L/min overnight" })
+      await expect(notes, "the colleague's handover note arrives without a reload").toHaveValue("Oxygen 2 L/min overnight", { timeout: 25_000 })
+    } finally {
+      if (caseId) await doctorContext.request.delete(`/api/cases/${caseId}`, { headers: JSON_HEADERS }).catch(() => {})
+      await doctorContext.close()
+      await colleagueContext.close()
+    }
+  })
+
+  test("come into the tablet preop form", async ({ browser }) => {
+    const colleagueContext = await contextFor(browser, "admin")
+    const ownerContext = await contextFor(browser, "hod-a")
+    let caseId: string | null = null
+    const { context: phoneContext, page: phone } = await openPhone(browser, E2E_HOD_A_EMAIL)
+    try {
+      const created = await ownerContext.request.post("/api/cases", { headers: JSON_HEADERS, data: SECTION_CASE })
+      expect(created.status(), await created.text()).toBe(201)
+      caseId = (await created.json() as { id: string }).id
+      await openPhonePreop(phone, caseId)
+      const notes = phone.getByPlaceholder("Roles, theatre number, any reminders — do not include names")
+      await notes.waitFor({ state: "visible", timeout: 30_000 })
+      await phone.waitForTimeout(4_000)
+
+      await patchSection(colleagueContext.request, caseId, "preop", { teamNotes: "Theatre 2" })
+      await expect(notes, "the colleague's notes arrive without a reload").toHaveValue("Theatre 2", { timeout: 25_000 })
+    } finally {
+      await phoneContext.close()
+      if (caseId) await ownerContext.request.delete(`/api/cases/${caseId}`, { headers: JSON_HEADERS }).catch(() => {})
+      await ownerContext.close()
+      await colleagueContext.close()
+    }
+  })
+
+  test("come into the tablet postop form", async ({ browser }) => {
+    const colleagueContext = await contextFor(browser, "admin")
+    const ownerContext = await contextFor(browser, "hod-a")
+    let caseId: string | null = null
+    const { context: phoneContext, page: phone } = await openPhone(browser, E2E_HOD_A_EMAIL)
+    try {
+      const created = await ownerContext.request.post("/api/cases", { headers: JSON_HEADERS, data: SECTION_CASE })
+      expect(created.status(), await created.text()).toBe(201)
+      caseId = (await created.json() as { id: string }).id
+      await patchSection(ownerContext.request, caseId, "postop", { disposition: "WARD" })
+      await phone.goto(`/cases/postop/${caseId}`)
+      await phone.getByTestId("postop-pill-discharge").click()
+      const notes = phone.getByPlaceholder("Any relevant handover notes…")
+      await notes.waitFor({ state: "visible", timeout: 30_000 })
+      await phone.waitForTimeout(4_000)
+
+      await patchSection(colleagueContext.request, caseId, "postop", { dispositionNotes: "Oxygen 2 L/min overnight" })
+      await expect(notes, "the colleague's handover note arrives without a reload").toHaveValue("Oxygen 2 L/min overnight", { timeout: 25_000 })
+      // Taking it in is not a change of this screen's: nothing is sent back.
+      await phone.waitForTimeout(3_000)
+      expect(await saved(ownerContext.request, caseId, "postop", "dispositionNotes")).toBe("Oxygen 2 L/min overnight")
+    } finally {
+      await phoneContext.close()
+      if (caseId) await ownerContext.request.delete(`/api/cases/${caseId}`, { headers: JSON_HEADERS }).catch(() => {})
+      await ownerContext.close()
+      await colleagueContext.close()
+    }
+  })
+})

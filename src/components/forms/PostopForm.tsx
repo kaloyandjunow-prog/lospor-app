@@ -1,6 +1,7 @@
 "use client"
 
 import { usePostopAutosave } from "@/components/forms/postop/usePostopAutosave"
+import { useLiveSectionPull } from "@/app/(app)/cases/new/useLiveSectionPull"
 import { useForm, useWatch, Controller, type Resolver } from "react-hook-form"
 import { useEffect, useMemo, useState } from "react"
 import { SectionCard } from "@/components/forms/shared/SectionCard"
@@ -135,10 +136,8 @@ export function PostopForm({ onSubmit, onBack, submitting, onAutoSave, defaultVa
     defaultValues: {
       ponv: null,
       handoverItems: [],
-      // Recovery observations start unset. They used to be pre-filled with
-      // random values in normal adult ranges, and this form autosaved on mount,
-      // so simply opening it recorded a blood pressure, pulse, saturation and
-      // temperature that nobody had taken.
+      // Recovery observations start unset. They used to be pre-filled with random values in normal adult ranges, and
+      // this form autosaved on mount, so opening it recorded a blood pressure, pulse, saturation and temperature nobody took.
       ...Object.fromEntries(Object.entries(defaultValues ?? {}).filter(([, v]) => v !== undefined && v !== null)),
       performedProcedures: defaultValues?.performedProcedures?.length ? defaultValues.performedProcedures : [],
       ...(defaultValues?.handoverItems ? { handoverItems: normaliseHandoverCodes(defaultValues.handoverItems) } : {}),
@@ -148,6 +147,7 @@ export function PostopForm({ onSubmit, onBack, submitting, onAutoSave, defaultVa
   const { setScore, projected } = usePostopScoreProjection(defaultValues, setValue)
 
   usePostopAutosave({ control, getValues, onAutoSave })
+  useLiveSectionPull("postop", { getValues, setValue } as unknown as Parameters<typeof useLiveSectionPull>[1])
 
   const aldreteWatched = useWatch({ control, name: ["aldreteActivity", "aldreteRespiration", "aldreteCirculation", "aldreteConsciousness", "aldreteSpO2"] })
   const stewardWatched = useWatch({ control, name: ["stewardConsciousness", "stewardAirway", "stewardMovement"] })

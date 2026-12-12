@@ -2,7 +2,7 @@
 import { act, renderHook } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { CASE_ACTIVITY_GLOW_MS, CASE_ACTIVITY_POLL_MS } from "@lospor/core/case-activity"
-import { reportCaseSection, useCaseActivityStore } from "./case-activity-store"
+import { onCaseActivityFreshFields, reportCaseSection, useCaseActivityStore } from "./case-activity-store"
 import { activitySectionOfAnchor } from "@/components/case-activity/CaseActivityLayer"
 
 const people = [{ name: "Иван", you: true, userId: "ivan", section: null }, { name: "Мария", you: false, userId: "maria", section: "preop:airway" }]
@@ -57,6 +57,31 @@ describe("the web editing cues store", () => {
     expect(JSON.parse(String((posts.at(-1)![1] as RequestInit).body))).toMatchObject({ section: "preop:airway" })
     unmount()
     expect((fetchMock.mock.calls.at(-1)![1] as RequestInit).method).toBe("DELETE")
+  })
+
+  it("has the forms read again for a colleague's change made just before the first answer, without a glow", async () => {
+    const now = Date.now()
+    const answer = (field: { by: string; at: string }) => ({
+      enabled: true, you: "ivan", names: { ivan: "Иван", maria: "Мария" }, entries: {}, sections: {},
+      fields: { "preop.teamNotes": field }, latestAt: field.at,
+    })
+    const heard = vi.fn()
+    const off = onCaseActivityFreshFields(heard)
+    vi.stubGlobal("fetch", serve({ value: true }, [answer({ by: "maria", at: new Date(now - 2_000).toISOString() })]))
+    const { result, unmount } = renderHook(() => useCaseActivityStore("case-opened"))
+    await act(async () => { await vi.advanceTimersByTimeAsync(0) })
+    expect(heard).toHaveBeenCalledWith("case-opened", "preop")
+    expect(result.current.glow.fields).toEqual({})
+    unmount()
+
+    // Long before the case was opened, or by this reader: nothing to read again.
+    heard.mockClear()
+    vi.stubGlobal("fetch", serve({ value: true }, [answer({ by: "maria", at: new Date(now - 3_600_000).toISOString() })]))
+    const older = renderHook(() => useCaseActivityStore("case-old"))
+    await act(async () => { await vi.advanceTimersByTimeAsync(0) })
+    expect(heard).not.toHaveBeenCalled()
+    older.unmount()
+    off()
   })
 
   it("names the web's anchors by the section keys the apps share", () => {
