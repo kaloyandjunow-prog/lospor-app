@@ -1847,6 +1847,9 @@
       "search": "Search tests…",
       "noCanonicalMatch": "No matching canonical lab test.",
       "unitless": "unitless",
+      "unitSet": "Done",
+      "chooseUnit": "Choose unit",
+      "convertedTo": "= {value} {unit}",
       "closePreview": "Close scan preview",
       "removeResult": "Remove laboratory result"
     },

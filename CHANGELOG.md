@@ -1,5 +1,16 @@
 # Changelog - LOSPOR Web App
 
+## [Unreleased]
+
+Needs Core with the lab unit options.
+
+### Changed
+
+- **Lab units are chosen on a scroll wheel, never typed.** Manual entry (preop and intraop) and the scan review offer only
+  the units the conversion table knows for the test, ours first. A value typed in another unit is stored in ours, with
+  "= 89 g/L" shown beside what was typed; a scanned unit nobody recognised shows in amber until one is chosen, and the
+  row is ticked once it converts. A test with one unit keeps a fixed label.
+
 ## [10.15.2] - 2026-12-13
 
 Released with Mobile 10.15.2 and API 10.15.2; Core stays at 10.15.0.
