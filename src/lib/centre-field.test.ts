@@ -133,6 +133,31 @@ describe("a field going to the middle above the keyboard (10.9.0)", () => {
     }
   })
 
+  it("leaves a field that is already well inside what is visible where it is, so Next through a form does not jump (10.16)", () => {
+    layout(box, field, { content: 2000, client: 800, fieldTop: 150 })
+    centreField(field)
+    expect(box.scrollTop).toBe(0)
+    // Near the bottom edge of the 400 px left above the keyboard: brought to the middle.
+    layout(box, field, { content: 2000, client: 800, fieldTop: 350 })
+    centreField(field)
+    expect(field.getBoundingClientRect().top + 20).toBe(200)
+  })
+
+  it("glides to the next field when coming from another one, instead of jumping (10.16)", () => {
+    layout(box, field, { content: 2000, client: 800, fieldTop: 1000 })
+    const calls: ScrollToOptions[] = []
+    const native = Element.prototype.scrollTo
+    Element.prototype.scrollTo = function (this: Element, options?: ScrollToOptions | number) { if (this === box) calls.push(options as ScrollToOptions) } as typeof native
+    // A scrollTo of its own on the node, as react-native-web adds, is not the one used.
+    box.scrollTo = (() => { throw new Error("the list's own scrollTo") }) as typeof box.scrollTo
+    try {
+      centreField(field, { glide: true })
+    } finally {
+      Element.prototype.scrollTo = native
+    }
+    expect(calls).toEqual([{ top: 1000 + 20 - 200, behavior: "smooth" }])
+  })
+
   it("counts results drawn elsewhere on the page (a portal) as part of the search box", () => {
     const group = document.createElement("div")
     group.setAttribute("data-search-field", "true")
