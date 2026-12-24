@@ -411,7 +411,7 @@ export function createDoseSurfaces({
           max: 100_000,
           step: 0.1,
           quickValues: [],
-          unit: adultRule.profile.unit ?? "mg",
+          unit: adultRule.profile.routeModes?.[route0]?.unit ?? adultRule.profile.unit ?? "",
           dose: "",
           concentrationOptions: [],
           concentration: "",
@@ -497,8 +497,18 @@ export function createDoseSurfaces({
     }
   }
 
+  /** This patient's range for a drug and route, to warn beside a dose outside it; null where none is known. */
+  function doseRangeFor(name: string, route?: string): { min: number; max: number; unit?: string } | null {
+    if (!guidanceEnabled) return null
+    const surface = isPediatric
+      ? pediatricSurfaceFor(name, route)
+      : adultBolusSurface(name, route) ?? bolusRouteSurface(name, route)
+    return surface ? { min: surface.min, max: surface.max, unit: surface.unit } : null
+  }
+
   return {
     guidanceEnabled,
+    doseRangeFor,
     pediatricProfilesFor,
     pediatricProfileResolution,
     pediatricSurfaceFor,

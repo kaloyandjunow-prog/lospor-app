@@ -27,6 +27,8 @@ import { defibrillationDialogProps, moreComplicationCategories, quickComplicatio
 import { VitalsPopover } from "@/components/intraop/VitalsPopover"
 import { FluidPickerPopover } from "@/components/intraop/FluidPickerPopover"
 import { DoseEditPopover } from "@/components/intraop/DoseEditPopover"
+import { DOSE_UNITS, doseEntryNotice } from "@lospor/core/dose-entry"
+import { drugOptionUnit } from "@lospor/core/option-library"
 import { baseInfusionName } from "@/components/intraop/infusion-naming"
 import { InfusionMenuPopover } from "@/components/intraop/InfusionMenuPopover"
 import { tciPumpTotal } from "@/components/intraop/TciLaneOverlay"
@@ -542,6 +544,8 @@ export function IntraopTimetable({
       : Array.from(crypto.getRandomValues(new Uint8Array(16))).map(b => b.toString(16).padStart(2, "0")).join("")
   }, [])
 
+  // A drug opened without its unit takes the library's (its route's); with none, the sheet asks.
+  const libraryUnitOf = (name: string) => { const option = drugLibOpts.find(item => item.label === name); return option ? drugOptionUnit(option) : "" }
   const flyoutPreset = { id: clinicalPresetId, version: clinicalPresetVersion, scope: clinicalPresetScope }
 
   function openFP(
@@ -557,7 +561,7 @@ export function IntraopTimetable({
       guidanceEnabled: prospectiveGuidanceEnabled,
       col,
       name,
-      unit,
+      unit: unit || libraryUnitOf(name),
       mode,
       anchor: { top: r.top, bottom: r.bottom, left: r.left, right: r.right, width: r.width },
       surfaces: doseSurfaces,
@@ -1333,7 +1337,7 @@ export function IntraopTimetable({
       if (host && fp?.suggestion === suggestion && suggestionHost?.el === host) { setFp(null); setSuggestionHost(null); return }
       setSuggestionHost(host ? { tag: suggestion, el: host } : null)
       const next = buildDrugFlyoutState({
-        guidanceEnabled: prospectiveGuidanceEnabled, col: sheetCol, name, unit: unit ?? "mg", mode,
+        guidanceEnabled: prospectiveGuidanceEnabled, col: sheetCol, name, unit: unit || libraryUnitOf(name), mode,
         anchor: { top: rect.top, bottom: rect.bottom, left: rect.left, right: rect.right, width: rect.width },
         surfaces: doseSurfaces, isPediatric, ibw, tbw, infusionConfigs: INFUSION_CONFIGS, infusionRoutes: INFUSION_ROUTES,
         drugRoutes: DRUG_ROUTES, quickDoses: QUICK_DOSES, quickRates: QUICK_RATES, preset: flyoutPreset,
@@ -1420,7 +1424,7 @@ export function IntraopTimetable({
       if (kind === "infusion") { const seg = (data.infusions ?? []).find(item => item.id === key); const pump = tciPumpTotal(seg, () => {}); if (!seg || !pump) return false; setTciStop({ name: displayInfusionName(seg.name), amountUnit: pump.amountUnit, finish }); return true }
       if (kind !== "fluid") return false; const seg = (data.fluids ?? []).find(item => item.id === key); if (!seg || seg.fluidEntryMode === "RATE") return false; setDiscFluidState({ id: seg.id, volInput: "0", rect, fullBag: null, finish }); return true
     },
-    editPoint: (event, rect) => { const idx = data.drugs.findIndex(drug => drug.eventId === event.id); if (idx < 0) return false; setDoseEditDrug({ idx, dose: data.drugs[idx].dose ?? "", unit: data.drugs[idx].unit ?? "mg", rect }); return true },
+    editPoint: (event, rect) => { const idx = data.drugs.findIndex(drug => drug.eventId === event.id); if (idx < 0) return false; setDoseEditDrug({ idx, dose: data.drugs[idx].dose ?? "", unit: data.drugs[idx].unit ?? "", rect }); return true },
     repeatDose: (event, rect) => { if (event.type !== "drug" || !event.name) return false; suggestionSheets.openDrug({ name: event.name, mode: "bolus", rect, amount: Number(event.dose) || null, unit: event.unit, suggestion: "" }); return true }, // 10.8.0: prefilled, at now, as on the PWA
   }
   return (
@@ -1756,8 +1760,13 @@ export function IntraopTimetable({
         anchor={doseEditDrug.rect}
         dose={doseEditDrug.dose}
         unit={doseEditDrug.unit}
-        units={["mg", "mcg", "g", "ml", "IU"]}
+        units={[...DOSE_UNITS]}
         title={t("intraop.timetable.changeDose")}
+        notice={(() => {
+          const drug = data.drugs[doseEditDrug.idx]
+          const range = drug && doseSurfaces.doseRangeFor(drug.name, drug.route)
+          return range && doseEntryNotice({ dose: doseEditDrug.dose, unit: doseEditDrug.unit, min: range.min, max: range.max, rangeUnit: range.unit ?? drug.unit, locale: isBg ? "bg" : "en" })?.text
+        })()}
         onDoseChange={dose => setDoseEditDrug(prev => prev ? { ...prev, dose } : null)}
         onUnitChange={unit => setDoseEditDrug(prev => prev ? { ...prev, unit } : null)}
         onApply={() => {

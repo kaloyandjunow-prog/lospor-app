@@ -172,7 +172,7 @@ export function MedicationPickerPortals({
             displayCategory={displayGroupName}
             onPick={(name, unit, manual) => {
               closeDrug()
-              onOpen(drugPicker.ci, name, unit ?? "mg", drugPicker.rect, "bolus", manual)
+              onOpen(drugPicker.ci, name, unit ?? "", drugPicker.rect, "bolus", manual)
             }}
             labels={drugLabels}
           />

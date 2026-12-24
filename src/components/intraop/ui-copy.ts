@@ -68,7 +68,7 @@ const COPY = {
       fromPump: (amount: number, unit: string) => `${amount} ${unit} from the pump`,
       predicted: "predicted",
     },
-    infusionNeeds: { dose: "Enter a dose above 0.", rate: "Enter a rate above 0. To stop the infusion, use Stop.", strength: "Pick the strength.", formulation: "Pick the formulation." },
+    infusionNeeds: { dose: "Enter a dose above 0.", unit: "Choose the unit.", rate: "Enter a rate above 0. To stop the infusion, use Stop.", strength: "Pick the strength.", formulation: "Pick the formulation." },
     totalUsesWeight: (basis: string, weight?: number) => `Total will use ${basis}${weight ? ` ${weight} kg` : " — enter patient weight in preop"}`,
     doseSelectorAria: "Administration route",
     endCase: {
@@ -260,7 +260,7 @@ const COPY = {
       fromPump: (amount: number, unit: string) => `${amount} ${unit} по помпата`,
       predicted: "прогноза",
     },
-    infusionNeeds: { dose: "Въведете доза над 0.", rate: "Въведете скорост над 0. За спиране на инфузията използвайте Спри.", strength: "Изберете концентрацията.", formulation: "Изберете лекарствената форма." },
+    infusionNeeds: { dose: "Въведете доза над 0.", unit: "Изберете мерната единица.", rate: "Въведете скорост над 0. За спиране на инфузията използвайте Спри.", strength: "Изберете концентрацията.", formulation: "Изберете лекарствената форма." },
     totalUsesWeight: (basis: string, weight?: number) => `Общото количество ще използва ${basis}${weight ? ` ${weight} kg` : " — въведете теглото на пациента в предоперативната форма"}`,
     doseSelectorAria: "Път на приложение",
     endCase: {

@@ -11,8 +11,9 @@ import {
   routesMap,
   strictRangeMap,
   weightBasisMap,
+  drugOptionUnit,
 } from "@lospor/core/option-library"
-import { metadataNumber, metadataString } from "@lospor/core/option-contracts"
+import { metadataNumber } from "@lospor/core/option-contracts"
 import {
   isClinicalRuleHidden,
   visibleClinicalOptions,
@@ -56,7 +57,7 @@ export function useIntraopLibraryConfig({
       if (!byGroup.has(cat)) byGroup.set(cat, { cat, color: o.color ?? "", drugs: [] })
       byGroup.get(cat)!.drugs.push({
         name: o.label,
-        unit: metadataString(o.metadata, "unit") ?? "mg",
+        unit: drugOptionUnit(o),
         ...(o.customColor ? { customColor: o.customColor } : {}),
       })
     }
@@ -67,7 +68,7 @@ export function useIntraopLibraryConfig({
       if (!hiddenByGroup.has(cat)) hiddenByGroup.set(cat, { cat, color: o.color ?? "", drugs: [] })
       hiddenByGroup.get(cat)!.drugs.push({
         name: o.label,
-        unit: metadataString(o.metadata, "unit") ?? "mg",
+        unit: drugOptionUnit(o),
         manualEntryOnly: true,
         ...(o.customColor ? { customColor: o.customColor } : {}),
       })

@@ -15,6 +15,7 @@ import type { InfusionRecord } from "@lospor/core/infusion-entry"
 import { drugSelectorAtomicState } from "@/lib/drug-selector-surface"
 import { DISPLAY_CLINICAL_DOSE_GUIDANCE } from "@/lib/clinical-guidance-policy"
 import { doseConfirmProblem } from "@lospor/core/infusion-entry"
+import { DOSE_UNITS, doseEntryNotice } from "@lospor/core/dose-entry"
 import { OverflowCueScroll } from "@/components/ui/OverflowCueScroll"
 
 /**
@@ -199,8 +200,10 @@ export function DosingFlyout({
               const laSelected = isLA && !!fp.concentration
               // Why Administer is off, said above it. A strength offered must be
               // picked (a refused Other leaves none), as on the PWA.
-              const blocked = doseConfirmProblem({ dose: fp.dose, strengthMissing: isLA && !fp.concentration,
+              const blocked = doseConfirmProblem({ dose: fp.dose, unitMissing: !fp.unit, strengthMissing: isLA && !fp.concentration,
                 formulationMissing: !!bolusSurface?.formulationOptions.length && !fp.formulation })
+              const range = fp.searchOnlyManualEntry ? null : doseSurfaces.doseRangeFor(fp.name, fp.route)
+              const notice = range && doseEntryNotice({ dose: fp.dose, unit: fp.unit, min: range.min, max: range.max, rangeUnit: range.unit, locale: isBg ? "bg" : "en" })?.text
               const quick = bolusSurface?.quickValues ?? bsurf?.quickValues ?? fp.quickDoses
               return (
                 <>
@@ -261,11 +264,11 @@ export function DosingFlyout({
                     formulation={fp.formulation}
                     onFormulationChange={formulation => setFp(f => f ? { ...f, formulation } : f)}
                     value={fp.dose} onValueChange={dose => setFp(f => f ? {...f, dose, unit: laSelected ? "ml" : f.unit} : f)}
-                    valuePlaceholder={copy.dose}
+                    valuePlaceholder={copy.dose} notice={notice}
                     min={br.min} max={br.max} step={br.step}
-                    units={!bolusSurface && !laSelected ? ["mg","mcg","ml","g","IU"] : undefined}
+                    units={!bolusSurface?.unit && !laSelected ? [...DOSE_UNITS] : undefined}
                     unit={fp.unit} onUnitChange={u => setFp(f => f ? {...f, unit: u} : f)}
-                    unitSuffix={bolusSurface || laSelected ? fp.unit : undefined}
+                    unitSuffix={bolusSurface?.unit || laSelected ? fp.unit : undefined}
                     routes={fp.routes}
                     route={fp.route}
                     onRouteChange={r => setFp(f => {

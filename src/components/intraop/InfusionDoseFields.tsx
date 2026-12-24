@@ -3,6 +3,8 @@
 import { DoseSelector } from "@/components/intraop/DoseSelector"
 import { DISPLAY_CLINICAL_DOSE_GUIDANCE } from "@/lib/clinical-guidance-policy"
 import { infusionRateView, infusionStrengths, suggestedRateAt, switchInfusionUnit, type InfusionRateInput } from "@/lib/infusion-rate-view"
+import { useLocale } from "next-intl"
+import { infusionEntryNotice } from "@lospor/core/dose-entry"
 import { infusionConfirmProblem, infusionEntryWeightKg, infusionRecord, type InfusionRecord } from "@lospor/core/infusion-entry"
 import { infusionCalculationBasis } from "@lospor/core/intraop-totals"
 import type { createDoseSurfaces } from "./dose-surfaces"
@@ -41,6 +43,7 @@ export function InfusionDoseFields({
   onConfirm: (record?: InfusionRecord) => void
 }) {
   const copy = useIntraopUiCopy()
+  const locale = useLocale()
   const tciPatient = useTciPatient()
   const isurf = fp.searchOnlyManualEntry
     ? undefined
@@ -71,6 +74,9 @@ export function InfusionDoseFields({
     doseLimit: fp.doseLimit, concentration: fp.concentration, weightKg,
   }
   const view = infusionRateView({ ...rateInput, onPumpLabel: copy.volumeOnPump })
+  const notice = governed && doseSurfaces.guidanceEnabled
+    ? infusionEntryNotice({ ...rateInput, name: fp.name, unit: fp.rateUnit, entryUnit, value: fp.rate, locale })?.text
+    : undefined
   const strengths = governed && (isLA || doseSurfaces.guidanceEnabled)
     ? infusionStrengths({ name: fp.name, route: fp.route, localAnaesthetic: isLA ? conc : undefined })
     : { options: isLA ? conc ?? [] : [], syringe: false }
@@ -109,7 +115,7 @@ export function InfusionDoseFields({
       manualEntryOnly={fp.manualEntryOnly}
       value={fp.manualEntryOnly && fp.rate === 0 ? "" : String(fp.rate)}
       onValueChange={v => setFp(f => f ? { ...f, rate: parseFloat(v) || (governed ? 0 : f.rateMin) } : f)}
-      valuePlaceholder={copy.rate}
+      valuePlaceholder={copy.rate} notice={notice}
       min={governed ? view.min : fp.rateMin} max={governed ? view.max : fp.rateMax} step={governed ? view.step : fp.rateStep}
       units={governed ? (view.units.length > 1 ? view.units : undefined) : !isLA ? fp.rateUnits : undefined}
       unit={governed ? entryUnit : fp.rateUnit}
