@@ -1,5 +1,7 @@
 "use client"
 
+import { toast } from "sonner"
+import { drugContextWarnings, type WarningPatient } from "@lospor/core/drug-context-warnings"
 import { useForm, useWatch, type Resolver } from "react-hook-form"
 import { useIntraopEventTimeline } from "@/hooks/useIntraopEventTimeline"
 import { useIntraopEventAutofill } from "@/hooks/useIntraopEventAutofill"
@@ -394,8 +396,18 @@ export function IntraopForm({ defaultValues, defaultTimetable, preop, onSubmit, 
     }
   }
   function removeSmartAirwayEntry(entry: AirwayDeviceEntry, next: AirwayDeviceEntry[]) {
+    if (!window.confirm(t("intraop.airwaySmart.removeQuestion", { device: airwayName(entry.device) }))) return
+    const before = airwayDeviceEntriesOf(getValues() as Record<string, unknown>)
+    const linked = entry.sourceEventId && onEventOps ? timelineLog.find(event => event.id === entry.sourceEventId) : undefined
     applyAirwayEntries(next)
-    if (entry.sourceEventId && onEventOps) void onEventOps({ add: [], update: [], remove: [entry.sourceEventId] })
+    if (linked) removeEvent(linked.id)
+    // Undo brings the device and its entry back, as one: the entry under a new id, which the device then points at.
+    toast(t("intraop.airwaySmart.removed", { device: airwayName(entry.device) }), { action: { label: t("intraop.airwaySmart.undo"), onClick: () => {
+      const id = crypto.randomUUID()
+      const back = linked ? before.map(item => item.sourceEventId === linked.id ? { ...item, sourceEventId: id } : item) : before
+      applyAirwayEntries(back)
+      if (linked) addEvents([{ ...linked, id, ...(linked.intraopPatch?.airwayDeviceEntries ? { intraopPatch: { ...linked.intraopPatch, ...airwayRecordFields(back) } } : {}) }])
+    } } })
   }
   const smartProps = {
     patient: smartPatient, startedAt: chartStartedAt ?? null, endedAt: timelineEndedAt ?? null, now: () => serverNow().toISOString(), timeZone: timelineZone ?? null,
@@ -463,7 +475,7 @@ export function IntraopForm({ defaultValues, defaultTimetable, preop, onSubmit, 
   // ── Smart selection for technique (10.2.0) ──────────────────────────────────
   // Search, the preop plan, the usual ones and the side of a block. The saved data is the list of technique codes with
   // the side beside it; finding and sides are Core's (technique-smart).
-  const { techniqueNode, onTimetableChangeWithTci } = useTechniqueSmart({ control, setValue, timetable, onTimetableChange, techniques, timelineLog, readOnly, techniqueTree, plannedTechniques: preop?.plannedTechniques })
+  const { techniqueNode, techniqueWarnings, onTimetableChangeWithTci } = useTechniqueSmart({ control, setValue, timetable, onTimetableChange, techniques, timelineLog, readOnly, techniqueTree, plannedTechniques: preop?.plannedTechniques, preop })
 
   // ── The event selector (10.2.0) ─────────────────────────────────────────────
   // The new list or the Legacy buttons, and the events likely to come next (only ones not charted yet). What is likely
@@ -519,6 +531,7 @@ export function IntraopForm({ defaultValues, defaultTimetable, preop, onSubmit, 
 
       {/* Anaesthesia technique */}
       <div data-tour="intraop-technique" data-readiness="technique airway vascular_access">
+      {techniqueWarnings}
       <TechniqueSection t={t} control={control} techniques={techniques} techniqueTree={techniqueTree}
         presentsIntubated={presentsIntubated} setPresentsIntubated={setPresentsIntubated} smart={techniqueNode} />
 
@@ -600,6 +613,7 @@ export function IntraopForm({ defaultValues, defaultTimetable, preop, onSubmit, 
           />
         )}
         <IntraopTimetable
+          contextWarnings={drug => drugContextWarnings(drug, preop as WarningPatient | null | undefined)}
           focusVitalRequest={vitalFocusRequest}
           techniques={watchedTechniquesForSuggestions as string[] | undefined}
           labResults={(watchedLabResults ?? []) as never}

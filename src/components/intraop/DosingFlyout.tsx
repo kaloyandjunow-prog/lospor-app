@@ -1,5 +1,7 @@
 "use client"
 
+import type { ContextWarning } from "@lospor/core/drug-context-warnings"
+import { ContextWarnings } from "@/components/intraop/ContextWarnings"
 import { useEffect } from "react"
 import { portalHost } from "@/lib/portal-host"
 import { createPortal } from "react-dom"
@@ -65,6 +67,8 @@ export type DosingFlyoutProps = {
   /** The record carries both rates (dose and pump) worked out by InfusionDoseFields. */
   fpCommitInfusion: (record?: InfusionRecord) => void
   fpCommitFluid: () => void
+  /** What the drug and route chosen warn about in this patient (Core drug-context-warnings). */
+  contextWarnings?: (drug: { name: string; route?: string }) => ContextWarning[]
   /**
    * Opened from a suggestion card (10.2.0): the controls open in this slot
    * under the card's row instead of floating over the screen, so the card
@@ -96,6 +100,7 @@ export function DosingFlyout({
   fpCommitBolus,
   fpCommitInfusion,
   fpCommitFluid,
+  contextWarnings,
   inlineHost = null,
 }: DosingFlyoutProps) {
   const copy = useIntraopUiCopy()
@@ -207,6 +212,7 @@ export function DosingFlyout({
               const quick = bolusSurface?.quickValues ?? bsurf?.quickValues ?? fp.quickDoses
               return (
                 <>
+                  {contextWarnings ? <ContextWarnings warnings={contextWarnings({ name: fp.name, route: fp.route })} isBg={isBg} /> : null}
                   {DISPLAY_CLINICAL_DOSE_GUIDANCE && isPediatric && pediatricRulesLoading ? (
                     <p className="text-xs text-slate-500">
                       {isBg ? "Зареждане на одобрения набор..." : "Loading the approved preset..."}

@@ -1,4 +1,5 @@
 "use client"
+import { catalogueNameMatches } from "@lospor/core/bulgarian-search"
 import { useState } from "react"
 import { ChevronLeft } from "lucide-react"
 import type { ScenarioGroup } from "@lospor/core"
@@ -93,7 +94,7 @@ export function ScenarioPicker({
       )) === index
     ))
   const homeMatches = query.trim()
-    ? allItems.filter(i => `${i.name} ${displayItem(i.name)}`.toLowerCase().includes(query.toLowerCase()))
+    ? allItems.filter(i => catalogueNameMatches(query, i.name, [displayItem(i.name)]))
     : []
 
   if (mode === "home") {
@@ -189,7 +190,7 @@ export function ScenarioPicker({
 
   // browse — the full library, searchable, as it was before
   const filtered = query.trim()
-    ? [...browse, ...searchOnly].map(c => ({ ...c, items: c.items.filter(i => `${i.name} ${displayItem(i.name)}`.toLowerCase().includes(query.toLowerCase())) }))
+    ? [...browse, ...searchOnly].map(c => ({ ...c, items: c.items.filter(i => catalogueNameMatches(query, i.name, [displayItem(i.name)])) }))
         .filter(c => c.items.length > 0)
     : browse
 

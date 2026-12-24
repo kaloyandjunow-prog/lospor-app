@@ -1,5 +1,6 @@
 "use client"
 
+import type { ContextWarning } from "@lospor/core/drug-context-warnings"
 import { clinicalTimeZone } from "@lospor/core/clinical-zone"
 import { caseClockOf } from "@/lib/case-clock"
 import type { VitalKey } from "@/types/timetable"
@@ -195,6 +196,8 @@ interface Props {
   onOpenAllLabs?: () => void
 
   clinicalMode?: "ADULT" | "PEDIATRIC"
+  /** Warnings that need the patient and not only the drug. */
+  contextWarnings?: (drug: { name: string; route?: string }) => ContextWarning[]
   prospectiveGuidanceEnabled: boolean
   pediatricAgeValue?: number | null
   pediatricAgeUnit?: PediatricAgeUnit | null
@@ -218,6 +221,7 @@ interface Props {
 
 export function IntraopTimetable({
   clinicalMode = "ADULT",
+  contextWarnings,
   prospectiveGuidanceEnabled,
   pediatricAgeValue = null,
   pediatricAgeUnit = null,
@@ -1746,6 +1750,7 @@ export function IntraopTimetable({
       fpCommitBolus={fpCommitBolus}
       fpCommitInfusion={fpCommitInfusion}
       fpCommitFluid={fpCommitFluid}
+      contextWarnings={contextWarnings}
       clinicalMode={clinicalMode}
       laConcentrations={prospectiveGuidanceEnabled ? LA_CONCENTRATIONS : {}}
       infusionWeightBasis={prospectiveGuidanceEnabled ? INFUSION_WEIGHT_BASIS : {}}

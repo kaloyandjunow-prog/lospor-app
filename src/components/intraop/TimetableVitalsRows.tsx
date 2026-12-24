@@ -185,6 +185,8 @@ export function TimetableVitalsRows({
                 ? evaluateVitalValue(key, stored)
                 : evaluateVitalInput(key, draft, row.key === "cvp" && row.unit === "cmH₂O" ? "cmH2O" : "mmHg")
               const messageKey = activeCell === cellKey ? vitalFeedbackMessageKey(key, feedback) : null
+              // Copied from the reading before, not measured: italic and faded, and said on hover (10.18.0).
+              const copied = stored != null && draft === undefined && !!vitals[ci]?.autoFilled
               const feedbackId = messageKey ? `vital-feedback-${ci}-${row.key}` : undefined
               return (
               <div
@@ -210,6 +212,8 @@ export function TimetableVitalsRows({
                   onBlur={() => onBlurCell(cellKey)}
                   aria-invalid={feedback.error ? true : undefined}
                   aria-describedby={feedbackId}
+                  title={copied ? t("vitalCopied") : undefined}
+                  data-copied={copied || undefined}
                   ref={el => {
                     const k = `${ci}-${row.key}`
                     if (el) inputRefs.current.set(k, el)
@@ -241,7 +245,7 @@ export function TimetableVitalsRows({
                     })
                     if (next) inputRefs.current.get(`${next.col}-${next.key}`)?.focus()
                   }}
-                  className={`${cellClass} ${feedback.error ? "ring-1 ring-red-500" : feedback.warning ? "ring-1 ring-amber-400" : ""}`}
+                  className={`${cellClass} ${copied ? "italic opacity-50" : ""} ${feedback.error ? "ring-1 ring-red-500" : feedback.warning ? "ring-1 ring-amber-400" : ""}`}
                 />
                 {messageKey ? (
                   <p id={feedbackId} role={feedback.error ? "alert" : undefined}

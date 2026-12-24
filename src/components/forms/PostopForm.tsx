@@ -385,6 +385,12 @@ export function PostopForm({ onSubmit, onBack, submitting, onAutoSave, defaultVa
           )} />
         </div>
 
+        {disposition === "WARD" && aldreteStatus !== "ready" && (
+          <p role="alert" data-testid="postop-ward-warning" className="text-sm font-semibold text-amber-700 dark:text-amber-300">
+            ⚠ {aldreteTotal == null ? t("postop.wardNoScore") : t("postop.wardNotReady", { score: `${isPediatric ? "Steward" : "Aldrete"} ${aldreteTotal}` })}
+          </p>
+        )}
+
         {/* Handover checklist — WARD or PACU only */}
         {showHandover && (disposition === "WARD" || disposition === "PACU") && (
           <div data-tour="postop-handover" className="space-y-4 pt-2 border-t border-slate-100 dark:border-[#2a2a2a]">

@@ -1,5 +1,7 @@
 "use client"
 
+import { MODE_AGE_FIELDS, MODE_VITAL_FIELDS, valuesToBringBack, type ModeValues } from "@lospor/core/clinical-mode-switch"
+import { useRef } from "react"
 import {
   Controller,
   useWatch,
@@ -83,10 +85,22 @@ export function ClinicalModeAgeFields({
     && !pediatricCapability.enabled
   const pediatricNoticeId = "pediatric-mode-capability-notice"
 
+  // What each kind of patient held, so a tap on the wrong one can be taken back (Core clinical-mode-switch).
+  const held = useRef<Partial<Record<ClinicalMode, ModeValues>>>({})
+  const modeValues = useWatch({ control, name: [...MODE_AGE_FIELDS, ...MODE_VITAL_FIELDS] })
+
   function selectMode(next: ClinicalMode) {
+    const now = Object.fromEntries([...MODE_AGE_FIELDS, ...MODE_VITAL_FIELDS].map((field, index) => [field, modeValues[index]])) as ModeValues
+    if (next === mode) return
+    if (!changeMode(next)) return
+    held.current[mode] = now
+    for (const [field, value] of valuesToBringBack(next, held.current[next], now)) setValue(field, value as never, { shouldDirty: true })
+  }
+
+  function changeMode(next: ClinicalMode): boolean {
     if (!pediatricCapability.enabled && (
       next === "PEDIATRIC" || existingPediatricRecord
-    )) return
+    )) return false
     setValue("clinicalMode", next, { shouldDirty: true })
     setValue("aiOptIn", false, { shouldDirty: true })
     if (next === "PEDIATRIC") {
@@ -103,7 +117,7 @@ export function ClinicalModeAgeFields({
       setValue("spO2", undefined, { shouldDirty: true })
       setValue("temperature", undefined, { shouldDirty: true })
       setValue("respiratoryRate", undefined, { shouldDirty: true })
-      return
+      return true
     }
     // null, not undefined: undefined is dropped from the patch, so the server
     // keeps the pediatric age it has and refuses adult mode on every retry.
@@ -112,6 +126,7 @@ export function ClinicalModeAgeFields({
     setValue("ageUnit", null, { shouldDirty: true })
     setValue("pediatricFasting", [], { shouldDirty: true })
     setValue("coldsApplicable", false, { shouldDirty: true })
+    return true
   }
 
   function updatePediatricAge(value: number | null | undefined, unit = ageUnit) {

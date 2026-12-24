@@ -19,6 +19,7 @@ import {
   airwayRecordFields,
   resolveAirwayTime,
   suggestedAirwayDetails,
+  tubeDepthChoices,
   type AirwayPatient,
   type AirwayTimeChoice,
 } from "@lospor/core/airway-smart"
@@ -75,6 +76,7 @@ export function AirwaySmartPanel({
   const te = useTranslations("intraop.airwayExchange")
   const suggested = useMemo(() => suggestedAirwayDetails(request.device, patient) as Details, [request.device, patient])
   const asks = airwayAsks(request.device)
+  const depths = tubeDepthChoices(request.device, patient)
   const [details, setDetails] = useState<Details>(suggested)
   const [how, setHow] = useState<string[]>([])
   const [reason, setReason] = useState<AirwayExchangeReason | null>(request.replaces?.reason ?? null)
@@ -116,6 +118,7 @@ export function AirwaySmartPanel({
       : airwayClinicalEvent(request.device, { replaces: !!replacementId, priorTrachealTube })
     const eventId = eventLabel ? (request.eventId ?? clinicalRecordId("airway-event", at)) : undefined
     const kept = Object.fromEntries(asks.filter(ask => details[ask.field] !== undefined && details[ask.field] !== "").map(ask => [ask.field, details[ask.field]]))
+    if (depths && details.tubeDepthCm != null) kept.tubeDepthCm = details.tubeDepthCm
     const next = addAirwayDevice(entries, {
       id, device: request.device, details: kept, insertedAt: at, instruments: how,
       ...(eventId ? { sourceEventId: eventId } : {}),
@@ -178,6 +181,21 @@ export function AirwaySmartPanel({
           </div>
         </div>
       ))}
+
+      {depths && (
+        <div className="space-y-1.5">
+          {label(t("depth"))}
+          <div className="flex flex-wrap gap-2">
+            {/* Optional: nothing is chosen until it is clicked, and a second click clears it. */}
+            {depths.values.map(value => (
+              <button key={value} type="button" data-testid={`airway-smart-depth-${value}`} aria-pressed={details.tubeDepthCm === value} className={pill(details.tubeDepthCm === value)}
+                onClick={() => setDetails(prev => ({ ...prev, tubeDepthCm: prev.tubeDepthCm === value ? undefined : value }))}>
+                {value}{depths.suggested === value ? ` ${t("suggested")}` : ""}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       {airwayAsksHow(request.device) && (
         <div className="space-y-1.5">

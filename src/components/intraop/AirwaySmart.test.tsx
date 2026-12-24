@@ -142,3 +142,26 @@ describe("Smart selection, the Airway tab (10.2.0)", () => {
     expect(screen.getByTestId("airway-smart-empty")).toBeTruthy()
   })
 })
+
+describe("tube depth (10.18.0)", () => {
+  it("is not filled in, is saved when picked and cleared by a second click", () => {
+    const { onChange } = setup()
+    fireEvent.click(screen.getByTestId("airway-smart-card-ORAL_ETT"))
+    const pill = screen.getByTestId("airway-smart-depth-22")
+    expect(pill.getAttribute("aria-pressed")).toBe("false")
+    fireEvent.click(pill)
+    fireEvent.click(pill)
+    fireEvent.click(screen.getByTestId("airway-smart-depth-23"))
+    fireEvent.click(screen.getByTestId("airway-smart-add"))
+    expect((onChange.mock.calls[0]![0] as AirwayDeviceEntry[])[0]!.details.tubeDepthCm).toBe(23)
+  })
+
+  it("saves no depth when none is picked, and asks none for an LMA", () => {
+    const { onChange } = setup()
+    fireEvent.click(screen.getByTestId("airway-smart-card-ORAL_ETT"))
+    fireEvent.click(screen.getByTestId("airway-smart-add"))
+    expect((onChange.mock.calls[0]![0] as AirwayDeviceEntry[])[0]!.details.tubeDepthCm).toBeUndefined()
+    fireEvent.click(screen.getByTestId("airway-smart-card-LMA"))
+    expect(screen.queryByTestId("airway-smart-depth-22")).toBeNull()
+  })
+})

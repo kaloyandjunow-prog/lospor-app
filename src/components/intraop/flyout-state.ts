@@ -332,7 +332,7 @@ export function buildFluidFlyoutState({
     name,
     unit: surface.unit,
     mode: "fluid",
-    dose: String(surface.suggestedVolume),
+    dose: surface.suggestedVolume == null ? "" : String(surface.suggestedVolume),
     doseHint: "",
     fluidScale: "L",
     rate: 0,

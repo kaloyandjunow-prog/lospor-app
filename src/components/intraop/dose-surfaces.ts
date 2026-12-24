@@ -317,6 +317,7 @@ export function createDoseSurfaces({
 
   function clinicalFluidProfileFor(name: string): {
     profile: DoseProfile | null
+    category?: string | null
     conflict: boolean
     clinicalRuleKey?: string
     clinicalRuleVersion?: string
@@ -330,6 +331,7 @@ export function createDoseSurfaces({
       })
       return {
         profile: selection.profile?.profile ?? null,
+        category: selection.profile?.category,
         conflict: selection.conflict,
         clinicalRuleKey: selection.profile?.ruleKey,
         clinicalRuleVersion: selection.profile?.ruleVersion,
@@ -350,7 +352,7 @@ export function createDoseSurfaces({
     }
   }
 
-  function fluidDoseSurface(name: string, route?: string | null) {
+  function fluidDoseSurface(name: string, route?: string | null, concentration?: string | null) {
     const clinicalProfile = clinicalFluidProfileFor(name)
     const config = fluidConfigs[name] ?? {
       min: 0,
@@ -362,6 +364,8 @@ export function createDoseSurfaces({
     const surface = resolveFluidDoseSelectorSurface({
       profile: clinicalProfile.profile,
       route,
+      concentration,
+      patient: { name, category: clinicalProfile.category, clinicalMode: isPediatric ? "PEDIATRIC" : "ADULT", weightKg: tbw },
       fallback: {
         min: config.min,
         max: config.max,
