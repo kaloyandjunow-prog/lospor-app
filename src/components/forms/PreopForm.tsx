@@ -18,7 +18,8 @@ import { calcBMI, calcABW } from "@/lib/scores"
 import { GuptaRiskCard, RiskScoreCards } from "@/components/forms/RiskScoreCards"
 import { PlannedAnaesthesiaField } from "@/components/forms/PlannedAnaesthesiaField"
 import { AsaClassButtons } from "@/components/forms/AsaClassButtons"
-import { asaReasonLabel, suggestASAFromTags } from "@/lib/icd-categories"
+import { suggestASAFromTags } from "@/lib/icd-categories"
+import { AsaSuggestionNotice } from "@/components/forms/AsaSuggestionNotice"
 import { usePreopRiskScores } from "@/hooks/usePreopRiskScores"
 import { ChevronRight, Lightbulb } from "lucide-react"
 import { ClinicalYesNo } from "@/components/ClinicalYesNo"
@@ -792,17 +793,7 @@ export function PreopForm({ defaultValues, onSubmit, onAutoSave, layoutMode = "s
           <div className="space-y-2">
             <Label>{t("preop.asaLabel")} <span className="text-red-500">*</span></Label>
             {asaSuggestion && !watch("asaScore") && ( // a prompt to choose, gone once a class is chosen
-              <div className="bg-blue-50 border border-blue-200 rounded-lg px-3 py-2 space-y-1">
-                <div className="flex items-center gap-2 text-sm text-blue-700">
-                  <Lightbulb className="h-4 w-4 shrink-0" />
-                  <span>{t("preop.asaSuggested")}: <strong>ASA {asaSuggestion.cls}</strong>{asaSuggestion.considerV ? ` (${t("preop.asaConsiderV")})` : ""} — {t("preop.asaReview")}</span>
-                </div>
-                {asaSuggestion.reasons.length > 0 && (
-                  <ul className="text-xs text-blue-600 pl-6 list-disc space-y-0.5">
-                    {asaSuggestion.reasonCodes.map(code => <li key={code}>{asaReasonLabel(code, locale === "bg" ? "bg" : "en", bmi)}</li>)}
-                  </ul>
-                )}
-              </div>
+              <AsaSuggestionNotice suggestion={asaSuggestion} bmi={bmi} />
             )}
             {emergencySurgery && (
               <div className="flex items-center gap-2 text-xs text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-1.5">

@@ -9,6 +9,7 @@ import { infusionConfirmProblem, infusionEntryWeightKg, infusionRecord, type Inf
 import { infusionCalculationBasis } from "@lospor/core/intraop-totals"
 import type { createDoseSurfaces } from "./dose-surfaces"
 import type { TtFP } from "./timetable-types"
+import { infusionOnRoute } from "./flyout-routes"
 import { useIntraopUiCopy } from "./ui-copy"
 import { SyringeCustomFields } from "./SyringeCustomFields"
 import { parseSyringe } from "@lospor/core/infusion-volume"
@@ -131,47 +132,7 @@ export function InfusionDoseFields({
       formulationOptions={fp.formulationOptions}
       formulation={fp.formulation}
       onFormulationChange={formulation => setFp(f => f ? { ...f, formulation } : f)}
-      routes={fp.routes} route={fp.route} onRouteChange={r => setFp(f => {
-        if (!f) return f
-        if (f.searchOnlyManualEntry) return { ...f, route: r }
-        if (isPediatric) {
-          const next = doseSurfaces.clinicalPediatricInfusionFor(f.name, r).surface
-          if (!next || next.disposition === "HIDDEN") return f
-          return {
-            ...f,
-            route: next.route,
-            rate: next.suggestedRate ?? 0,
-            rateUnit: next.unit,
-            rateUnits: [next.unit],
-            entryUnit: undefined,
-            doseUnit: undefined,
-            rateMin: next.min,
-            rateMax: next.max,
-            rateStep: next.step,
-            quickRates: next.quickValues,
-            concentration: next.concentration || undefined,
-            concentrationOptions: next.concentrationOptions,
-            concentrationUnitHint: next.concentrationUnit,
-            customConc: "",
-            formulation: next.formulation,
-            formulationOptions: next.formulationOptions,
-            manualEntryOnly: next.manualEntryOnly,
-            advisory: next.advisory ?? undefined,
-            doseLimit: next.doseLimit,
-            clinicalRuleKey: next.ruleKey,
-            clinicalRuleVersion: next.ruleVersion,
-            clinicalRuleSourceIds: next.sourceIds,
-          }
-        }
-        const surf = doseSurfaces.infusionRouteSurface(f.name, r)
-        if (!surf) return { ...f, route: r }
-        return { ...f, route: r,
-          rateUnit: surf.unit, rateUnits: [surf.unit], entryUnit: undefined, doseUnit: undefined,
-          rateMin: surf.min, rateMax: surf.max, rateStep: surf.step,
-          rate: surf.suggestedRate ?? surf.min,
-          quickRates: surf.quickValues ?? f.quickRates,
-          concentration: surf.suggestedConcentration, customConc: "" }
-      })}
+      routes={fp.routes} route={fp.route} onRouteChange={r => setFp(f => f && infusionOnRoute(f, r, { surfaces: doseSurfaces, isPediatric }))}
       confirmLabel={copy.startInfusion}
       // Other open and not yet a usable syringe: its fields say why, and the start waits.
       confirmDisabled={!!blocked || (strengths.syringe && !!fp.customConc && !parseSyringe(fp.concentration))}

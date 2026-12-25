@@ -14,7 +14,7 @@ import { fitPopoverWidth, positionPopover } from "./anchored-position"
 import type { createDoseSurfaces } from "./dose-surfaces"
 import type { TtFP } from "./timetable-types"
 import type { InfusionRecord } from "@lospor/core/infusion-entry"
-import { drugSelectorAtomicState } from "@/lib/drug-selector-surface"
+import { bolusOnRoute } from "./flyout-routes"
 import { DISPLAY_CLINICAL_DOSE_GUIDANCE } from "@/lib/clinical-guidance-policy"
 import { doseConfirmProblem } from "@lospor/core/infusion-entry"
 import { DOSE_UNITS, doseEntryNotice } from "@lospor/core/dose-entry"
@@ -180,6 +180,11 @@ export function DosingFlyout({
               atLabel={copy.at} time={times[fp.col]} onClose={() => setFp(null)}
             />
 
+            {/* Typed in the menu's search and not taken: the box is empty, and says why. */}
+            {fp.notEntered && (fp.mode === "infusion" ? !(fp.rate > 0) : !fp.dose) ? (
+              <p role="alert" data-testid="dose-not-entered" className="text-xs font-semibold text-amber-600 dark:text-amber-400">{fp.notEntered}</p>
+            ) : null}
+
             {fp.mode === "fluid" && (
               <FluidDoseFields
                 fp={fp}
@@ -277,60 +282,7 @@ export function DosingFlyout({
                     unitSuffix={bolusSurface?.unit || laSelected ? fp.unit : undefined}
                     routes={fp.routes}
                     route={fp.route}
-                    onRouteChange={r => setFp(f => {
-                      if (!f) return f
-                      if (f.searchOnlyManualEntry) return { ...f, route: r }
-                      const nextPediatricSurface = isPediatric ? doseSurfaces.pediatricSurfaceFor(f.name, r) : null
-                      const nextAdultSurface = !isPediatric ? doseSurfaces.adultBolusSurface(f.name, r) : null
-                      const nextSurface = nextPediatricSurface ?? nextAdultSurface
-                      const sugg = doseSurfaces.calcSuggestedDose(f.name, ibw ?? null, tbw ?? null, r)
-                      if (nextSurface) {
-                        const nextAudit = doseSurfaces.calculationAuditFromSurface(nextSurface)
-                        const nextRuleAudit = nextPediatricSurface
-                          ? {
-                              clinicalRuleKey: nextPediatricSurface.ruleKey,
-                              clinicalRuleVersion: nextPediatricSurface.ruleVersion,
-                              clinicalRuleSourceIds: nextPediatricSurface.sourceIds,
-                            }
-                          : doseSurfaces.adultDoseAudit(f.name, nextSurface)
-                        return {
-                          ...f,
-                          ...drugSelectorAtomicState(nextSurface),
-                          doseHint: isPediatric ? "" : sugg.hint,
-                          calculationBasis: nextAudit.calculationBasis,
-                          calculationWeightKg: nextAudit.calculationWeightKg,
-                          calculationMethod: nextAudit.calculationMethod,
-                          clinicalRuleKey: nextRuleAudit.clinicalRuleKey,
-                          clinicalRuleVersion: nextRuleAudit.clinicalRuleVersion,
-                          clinicalRuleSourceIds: "clinicalRuleSourceIds" in nextRuleAudit
-                            ? nextRuleAudit.clinicalRuleSourceIds
-                            : undefined,
-                          manualEntryOnly: nextPediatricSurface?.manualEntryOnly
-                            ?? (nextAdultSurface?.calculationUnavailableReason === "NO_AUTOFILL"
-                              && nextAdultSurface.quickValues.length === 0),
-                        }
-                      }
-                      const surf = doseSurfaces.bolusRouteSurface(f.name, r)
-                      return {
-                        ...f,
-                        route: r,
-                        dose: isPediatric ? "" : sugg.dose,
-                        doseHint: isPediatric ? "" : sugg.hint,
-                        unit: surf?.unit ?? f.unit,
-                        quickDoses: isPediatric ? undefined : surf?.quickValues ?? f.quickDoses,
-                        concentration: undefined,
-                        concentrationUnitHint: undefined,
-                        customConc: "",
-                        formulation: undefined,
-                        calculationBasis: undefined,
-                        calculationWeightKg: undefined,
-                        calculationMethod: undefined,
-                        calculationUnavailableReason: undefined,
-                        clinicalRuleKey: undefined,
-                        clinicalRuleVersion: undefined,
-                        clinicalRuleSourceIds: undefined,
-                      }
-                    })}
+                    onRouteChange={r => setFp(f => f && bolusOnRoute(f, r, { surfaces: doseSurfaces, isPediatric, ibw, tbw }))}
                     confirmLabel={copy.administer}
                     confirmBlockedReason={blocked ? copy.infusionNeeds[blocked] : undefined}
                     onConfirm={fpCommitBolus}

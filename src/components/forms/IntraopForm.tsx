@@ -1,6 +1,7 @@
 "use client"
 
-import { toast } from "sonner"
+import { useWatchedMonitoring } from "@/components/forms/useWatchedMonitoring"
+import { removeAirwayEntryWithUndo } from "@/components/forms/airway-entry-removal"
 import { useSectionValues } from "@/hooks/useSectionValues"
 import { drugContextWarnings, type WarningPatient } from "@lospor/core/drug-context-warnings"
 import { useForm, useWatch, type Resolver } from "react-hook-form"
@@ -29,7 +30,7 @@ import { airwayDeviceEntriesOf, type AirwayDeviceEntry, type AirwayExchangeReaso
 import { cardEventOps } from "@lospor/core/intraop-suggestions"
 import type { LogEvent as CoreLogEvent } from "@lospor/core/intraop-types"
 import { serverNow } from "@/lib/intraop-clock"
-import { displayClinicalCode, displayOption } from "@/lib/clinical-display"
+import { displayClinicalCode, displayOption, resolveDisplayOption } from "@/lib/clinical-display"
 import { CaseSaveStateContext } from "@/lib/use-case-save-state"
 import { totalsProvisional } from "@lospor/core/intraop-save-state"
 import type { IntraopEventOps } from "@lospor/core/intraop-timetable-edit"
@@ -47,7 +48,7 @@ import { buildTree as buildTechniqueTree, techniqueIsGeneral, techniqueUsesGas }
 import { type CaseStages } from "@/components/forms/CaseSidebar"
 
 import { IntraopPreopSummary } from "@/components/intraop/IntraopPreopSummary"
-import { useEndCaseCheck } from "@/components/intraop/EndCaseReadiness"
+import { endCaseMissing } from "@/components/intraop/EndCaseMissing"
 import { useAllergyGate } from "@/components/intraop/AllergyGate"
 import { useSuggestionGate } from "@/components/intraop/SuggestionGate"
 import { intraopFocusTab, scrollToReadiness, useScrollToReadiness } from "@/lib/readiness-focus"
@@ -294,32 +295,21 @@ export function IntraopForm({ defaultValues, defaultTimetable, preop, onSubmit, 
 
   const watchedStartTime = useWatch({ control, name: "startTime" })
   const watchedEndTime = useWatch({ control, name: "endTime" })
-  const watchedNbpMonitor = useWatch({ control, name: "nbpMonitor" })
-  const watchedInvasiveBP = useWatch({ control, name: "invasiveBP" })
-  const watchedEcg = useWatch({ control, name: "ecg" })
-  const watchedSpO2Monitor = useWatch({ control, name: "spO2Monitor" })
-  const watchedEtco2Monitor = useWatch({ control, name: "etco2Monitor" })
-  const watchedTempMonitor = useWatch({ control, name: "tempMonitor" })
   const showAirway   = techniqueIsGeneral(techniques)
   const showGases    = techniqueUsesGas(techniques)
 
-  const monitoring = {
-    nbpMonitor:    !!watchedNbpMonitor,
-    invasiveBP:    !!watchedInvasiveBP,
-    ecg:           !!watchedEcg,
-    spO2Monitor:   !!watchedSpO2Monitor,
-    etco2Monitor:  !!watchedEtco2Monitor,
-    tempMonitor:   !!watchedTempMonitor,
-  }
+  const monitoring = useWatchedMonitoring(control)
 
   // A dose that clashes with a recorded allergy is acknowledged before it is added (1.5.0).
   const allergyGate = useAllergyGate({ preop, locale: locale === "bg" ? "bg" : "en", ready: chartStartMs !== null })
   // 10.2.0: the MH-history warning, the local anaesthetic maximum and the latex banner.
   const suggestionGate = useSuggestionGate({ context: suggestionContext, log: timelineLog, locale, now: () => serverNow().toISOString(), ready: chartStartMs !== null })
-  // The phone app's End case check, on web (1.5.0): blockers stop the end.
-  const endCheck = useEndCaseCheck({
+  // What the record lacks when the case is ended, asked in the End case window itself (10.18.0).
+  const missingAtEnd = endCaseMissing({
     record: () => ({ ...getValues(), timetableData: timetable, keyEvents: eventLog ?? [] }) as Record<string, unknown>,
     locale: locale === "bg" ? "bg" : "en",
+    positions: positionOptions.map(option => ({ value: option.value, label: resolveDisplayOption("POSITION", option, locale).label })),
+    setField: (field, value) => setValue(field, value as never, { shouldDirty: true }),
     onGo: area => { setActiveTab(intraopFocusTab(area) ?? "overview"); scrollToReadiness(area) },
   })
 
@@ -399,18 +389,7 @@ export function IntraopForm({ defaultValues, defaultTimetable, preop, onSubmit, 
     }
   }
   function removeSmartAirwayEntry(entry: AirwayDeviceEntry, next: AirwayDeviceEntry[]) {
-    if (!window.confirm(t("intraop.airwaySmart.removeQuestion", { device: airwayName(entry.device) }))) return
-    const before = airwayDeviceEntriesOf(getValues() as Record<string, unknown>)
-    const linked = entry.sourceEventId && onEventOps ? timelineLog.find(event => event.id === entry.sourceEventId) : undefined
-    applyAirwayEntries(next)
-    if (linked) removeEvent(linked.id)
-    // Undo brings the device and its entry back, as one: the entry under a new id, which the device then points at.
-    toast(t("intraop.airwaySmart.removed", { device: airwayName(entry.device) }), { action: { label: t("intraop.airwaySmart.undo"), onClick: () => {
-      const id = crypto.randomUUID()
-      const back = linked ? before.map(item => item.sourceEventId === linked.id ? { ...item, sourceEventId: id } : item) : before
-      applyAirwayEntries(back)
-      if (linked) addEvents([{ ...linked, id, ...(linked.intraopPatch?.airwayDeviceEntries ? { intraopPatch: { ...linked.intraopPatch, ...airwayRecordFields(back) } } : {}) }])
-    } } })
+    removeAirwayEntryWithUndo({ entry, next, before: airwayDeviceEntriesOf(getValues() as Record<string, unknown>), log: onEventOps ? timelineLog : [], name: airwayName(entry.device), t, apply: applyAirwayEntries, removeEvent, addEvents })
   }
   const smartProps = {
     patient: smartPatient, startedAt: chartStartedAt ?? null, endedAt: timelineEndedAt ?? null, now: () => serverNow().toISOString(), timeZone: timelineZone ?? null,
@@ -569,7 +548,7 @@ export function IntraopForm({ defaultValues, defaultTimetable, preop, onSubmit, 
         const tabChart = (<>
 
       {/* Intraoperative timetable */}
-      <div data-tour="intraop-timetable" data-readiness="vitals medications fluids events" className="scroll-mt-28">{endCheck.panel}{!endCorrectionOpen && <IntraopAttentionPanel entries={attention.entries} onAnswer={attention.canAnswer ? attention.answer : undefined} onOpen={attention.canAnswer ? attention.open : undefined} refused={attention.refused} onDismissRefused={attention.saveState.dismissRefused} collapsible />}{suggestionGate.banner}{allergyGate.modal}{suggestionGate.modal}
+      <div data-tour="intraop-timetable" data-readiness="vitals medications fluids events" className="scroll-mt-28">{!endCorrectionOpen && <IntraopAttentionPanel entries={attention.entries} onAnswer={attention.canAnswer ? attention.answer : undefined} onOpen={attention.canAnswer ? attention.open : undefined} refused={attention.refused} onDismissRefused={attention.saveState.dismissRefused} collapsible />}{suggestionGate.banner}{allergyGate.modal}{suggestionGate.modal}
       <SectionCard title={t("intraop.vitalsSection")}>
         <IntraopLabsDialog
           open={labsDialog.open}
@@ -642,7 +621,7 @@ export function IntraopForm({ defaultValues, defaultTimetable, preop, onSubmit, 
           startTime={watchedStartTime || "08:00"}
           startedAt={chartStartedAt ?? undefined}
           endTime={watchedEndTime || undefined}
-          endedAt={timelineEndedAt ?? null} attention={attention} suggestionForm={readOnly ? undefined : suggestionForm} beforeEndCase={endCheck.before}
+          endedAt={timelineEndedAt ?? null} attention={attention} suggestionForm={readOnly ? undefined : suggestionForm} endCaseMissing={missingAtEnd}
           autoEnded={autoEndedProp && !!timelineEndedAt && timelineEndedAt === defaultValues?.endedAt}
           caseStarted={caseStartedProp || !!watchedStartTime}
           monitoring={monitoring}

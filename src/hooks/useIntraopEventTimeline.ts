@@ -148,10 +148,11 @@ export function useIntraopEventTimeline({ eventLog, startedAt, startTime, timezo
       after: after as Parameters<typeof timetableEditToEventOps>[0]["after"],
       chartStart: chartStartMs,
       now: serverNow(),
+      startedAt: effectiveStartedAt,
       newId: randomId,
       retired: retiredRef.current,
     }))
-  }, [chartStartMs, commit, t])
+  }, [chartStartMs, commit, effectiveStartedAt, t])
 
   /** Deleting a start deletes its changes and its stop. */
   const removeEvent = useCallback((eventId: string) => {

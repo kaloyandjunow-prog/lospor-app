@@ -101,6 +101,9 @@ import { useUnitPreferences } from "@/hooks/useUnitPreferences"
 import { createDrugChipResolver } from "@/components/intraop/drug-chip-resolver"
 import { createEndDropHandlers } from "@/components/intraop/end-drop-handlers"
 import { endCaseColumn, useEndCaseWindow, type EndCaseRequest } from "@/components/intraop/use-end-case-window"
+import type { EndCaseMissing } from "@/components/intraop/EndCaseMissing"
+import type { QuickMedication } from "@/components/intraop/ScenarioPicker"
+import { quickMedicationSource, withQuickEntry, type QuickMedicationEntry } from "@/components/intraop/quick-medication"
 import { useTimetableHistory } from "@/components/intraop/useTimetableHistory"
 import { TimetableToolbar } from "@/components/intraop/TimetableToolbar"
 import { TimetableMenuHost } from "@/components/intraop/TimetableMenuHost"
@@ -166,7 +169,7 @@ interface Props {
   onEndCase?: (endedAt?: string) => void; endCaseRequest?: EndCaseRequest | null; onEndCaseRequestDone?: () => void // see use-end-case-window
   /** A death charted in theatre (10.2.0): the postop destination becomes Deceased. */
   onDeath?: () => void
-  beforeEndCase?: (endAt?: string | null) => boolean // checked by End now; false keeps the case running (1.5.0)
+  endCaseMissing?: EndCaseMissing // what the record lacks, asked in the End case window (10.18.0)
   onResumeCase?: () => void
   /** The saved end instant: a reopened ended case can still be resumed (9.12.1). */
   endedAt?: string | null
@@ -249,7 +252,7 @@ export function IntraopTimetable({
   showAgentRow = false,
   data,
   onChange,
-  onEndCase, beforeEndCase, onDeath, endCaseRequest = null, onEndCaseRequestDone,
+  onEndCase, endCaseMissing, onDeath, endCaseRequest = null, onEndCaseRequestDone,
   onResumeCase,
   endedAt, attention, suggestionForm, showJetRow = false,
   autoEnded = false,
@@ -451,7 +454,7 @@ export function IntraopTimetable({
       ? ((localStorage.getItem("timetableLayout") as "expand" | "scroll") ?? "expand")
       : "expand"
   )
-  const endCase = useEndCaseWindow(endCaseRequest, beforeEndCase, onEndCaseRequestDone)
+  const endCase = useEndCaseWindow(endCaseRequest, onEndCaseRequestDone)
   const [showHotkeys, setShowHotkeys] = useState(false) // keyboard shortcuts popup
   // Inline discontinue: infusion/agent two-step confirm; fluid volume prompt
   const [discConfirmId, setDiscConfirmId] = useState<string | null>(null)
@@ -552,37 +555,28 @@ export function IntraopTimetable({
   const libraryUnitOf = (name: string) => { const option = drugLibOpts.find(item => item.label === name); return option ? drugOptionUnit(option) : "" }
   const flyoutPreset = { id: clinicalPresetId, version: clinicalPresetVersion, scope: clinicalPresetScope }
 
-  function openFP(
-    col: number,
-    name: string,
-    unit: string,
-    anchorEl: Element,
-    mode: "bolus" | "infusion",
-    manualOnlyOverride = false,
-  ) {
-    const r = anchorEl.getBoundingClientRect()
-    const next = buildDrugFlyoutState({
-      guidanceEnabled: prospectiveGuidanceEnabled,
-      col,
-      name,
-      unit: unit || libraryUnitOf(name),
-      mode,
+  const routeContext = { surfaces: doseSurfaces, isPediatric, ibw, tbw }
+  /** The dose panel for a medicine; null when a rule hides it for this patient. */
+  const drugPanel = (col: number, name: string, unit: string, r: Pick<DOMRect, "top" | "bottom" | "left" | "right" | "width">, mode: "bolus" | "infusion", manualOnlyOverride = false) =>
+    buildDrugFlyoutState({
+      guidanceEnabled: prospectiveGuidanceEnabled, col, name, unit: unit || libraryUnitOf(name), mode,
       anchor: { top: r.top, bottom: r.bottom, left: r.left, right: r.right, width: r.width },
-      surfaces: doseSurfaces,
-      isPediatric,
-      ibw,
-      tbw,
-      infusionConfigs: INFUSION_CONFIGS,
-      infusionRoutes: INFUSION_ROUTES,
-      drugRoutes: DRUG_ROUTES,
-      quickDoses: QUICK_DOSES,
-      quickRates: QUICK_RATES,
-      preset: flyoutPreset,
-      manualOnlyOverride,
+      surfaces: doseSurfaces, isPediatric, ibw, tbw, infusionConfigs: INFUSION_CONFIGS, infusionRoutes: INFUSION_ROUTES,
+      drugRoutes: DRUG_ROUTES, quickDoses: QUICK_DOSES, quickRates: QUICK_RATES, preset: flyoutPreset, manualOnlyOverride,
     })
+  function openFP(col: number, name: string, unit: string, anchorEl: Element, mode: "bolus" | "infusion", manualOnlyOverride = false, entry?: QuickMedicationEntry) {
+    const next = drugPanel(col, name, unit, anchorEl.getBoundingClientRect(), mode, manualOnlyOverride)
     // Null means a rule hides this drug for this patient: the tap does nothing.
-    if (next) setFp(next)
+    if (next) setFp(entry ? withQuickEntry(next, entry, routeContext, locale) : next)
   }
+  /** "propofol 160" in a menu's search: the units and routes are those the panel itself would open with. */
+  const quickMedication = (mode: "bolus" | "infusion"): QuickMedication => ({
+    kind: mode === "bolus" ? "drug" : "infusion", locale: locale === "bg" ? "bg" : "en",
+    sourceOf: item => {
+      const panel = drugPanel(0, item.name, item.unit ?? "", new DOMRect(), mode, item.manualEntryOnly)
+      return panel && quickMedicationSource(panel, routeContext)
+    },
+  })
 
   function openFluidFP(col: number, name: string, category: string, rect: DOMRect) {
     setFp(buildFluidFlyoutState({
@@ -960,7 +954,6 @@ export function IntraopTimetable({
     openFluidFP(col, name, getFluidCategory(name), anchor)
   }
 
-  const [showEndPrompt, setShowEndPrompt] = useState(false)
 
   // ── Shared styles ─────────────────────────────────────────────────────────────
   const cellCls     = "w-full text-center text-sm font-mono bg-white/60 dark:bg-transparent outline-none focus:bg-blue-50 dark:focus:bg-blue-900/30 rounded transition-colors py-1 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none text-slate-700 dark:text-[#d0d0d0]"
@@ -1343,12 +1336,7 @@ export function IntraopTimetable({
       // The same row again folds its controls away; another row replaces them.
       if (host && fp?.suggestion === suggestion && suggestionHost?.el === host) { setFp(null); setSuggestionHost(null); return }
       setSuggestionHost(host ? { tag: suggestion, el: host } : null)
-      const next = buildDrugFlyoutState({
-        guidanceEnabled: prospectiveGuidanceEnabled, col: sheetCol, name, unit: unit || libraryUnitOf(name), mode,
-        anchor: { top: rect.top, bottom: rect.bottom, left: rect.left, right: rect.right, width: rect.width },
-        surfaces: doseSurfaces, isPediatric, ibw, tbw, infusionConfigs: INFUSION_CONFIGS, infusionRoutes: INFUSION_ROUTES,
-        drugRoutes: DRUG_ROUTES, quickDoses: QUICK_DOSES, quickRates: QUICK_RATES, preset: flyoutPreset,
-      })
+      const next = drugPanel(sheetCol, name, unit ?? "", rect, mode)
       if (!next) return
       setFp(suggestionPrefill(next, { amount, unit, route }, suggestion))
     },
@@ -1489,28 +1477,10 @@ export function IntraopTimetable({
                   </span>
                 </div>
               ) : (
-                <>
-                  <button type="button"
-                    onClick={() => setShowEndPrompt(v => !v)}
-                    className="text-xs font-semibold px-4 py-1.5 rounded-full border-2 border-red-400 text-red-500 hover:bg-red-500 hover:text-white dark:border-red-500 dark:text-red-400 dark:hover:bg-red-600 dark:hover:text-white transition-colors">
-                    {uiCopy.timetable.endCase}
-                  </button>
-                  {showEndPrompt && (
-                    <div className="absolute bottom-full right-0 mb-2 z-50 bg-white dark:bg-[#2a2a2a] border border-slate-200 dark:border-[#3a3a3a] rounded-xl shadow-xl p-3 space-y-2 min-w-[160px]">
-                      <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">{t("intraop.timetable.endCaseEllipsis")}</p>
-                      <button type="button"
-                        onClick={() => { setShowEndPrompt(false); if (beforeEndCase?.() === false) return; endCase.show() }}
-                        className="w-full text-left text-sm font-medium px-3 py-2 rounded-lg bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-300 hover:bg-red-100 dark:hover:bg-red-900/50 transition-colors">
-                        {uiCopy.timetable.endNow}
-                      </button>
-                      <button type="button"
-                        onClick={() => setShowEndPrompt(false)}
-                        className="w-full text-left text-sm text-slate-500 dark:text-slate-400 px-3 py-2 rounded-lg hover:bg-slate-50 dark:hover:bg-[#333] transition-colors">
-                        {uiCopy.timetable.writeManually}
-                      </button>
-                    </div>
-                  )}
-                </>
+                <button type="button" data-testid="chart-end-case" onClick={() => endCase.show()}
+                  className="text-xs font-semibold px-4 py-1.5 rounded-full border-2 border-red-400 text-red-500 hover:bg-red-500 hover:text-white dark:border-red-500 dark:text-red-400 dark:hover:bg-red-600 dark:hover:text-white transition-colors">
+                  {uiCopy.timetable.endCase}
+                </button>
               )}
             </div>
           </div>
@@ -1620,7 +1590,8 @@ export function IntraopTimetable({
       displayInfusionName={displayInfusionName}
       displayScenarioName={displayScenarioName}
       displayGroupName={displayGroupName}
-      onOpen={(ci, name, unit, rect, mode, manual) => openFP(ci, name, unit, rectAnchor(rect), mode, manual)}
+      quick={quickMedication}
+      onOpen={(ci, name, unit, rect, mode, manual, entry) => openFP(ci, name, unit, rectAnchor(rect), mode, manual, entry)}
       drugLabels={scenarioPickerLabels(t, "drug")}
       infusionLabels={scenarioPickerLabels(t, "infusion")}
     />
@@ -1730,7 +1701,7 @@ export function IntraopTimetable({
           <div className="flex gap-2">
             <button type="button" onClick={() => setDeathPrompt(false)} className="flex-1 rounded-lg border border-slate-300 px-4 py-2 text-sm dark:border-slate-600">{t("intraop.suggestions.notNow")}</button>
             <button type="button" data-testid="death-end-case-yes"
-              onClick={() => { setDeathPrompt(false); if (beforeEndCase?.() === false) return; endCase.show() }}
+              onClick={() => { setDeathPrompt(false); endCase.show() }}
               className="flex-1 rounded-lg bg-slate-800 px-4 py-2 text-sm font-semibold text-white dark:bg-slate-200 dark:text-slate-900">{t("intraop.suggestions.endCase")}</button>
           </div>
         </div>
@@ -1918,7 +1889,7 @@ export function IntraopTimetable({
       tbw={tbw}
       afterEnd={attention?.endCaseEntries ?? []}
       onResolveAfterEnd={(key, action) => attention?.answer(key, action, true)}
-      endAt={endCase.at}
+      endAt={endCase.at} missing={endCaseMissing}
       onDismissEnd={endCase.close}
       onConfirmEnd={handleEndCaseConfirm}
     />
