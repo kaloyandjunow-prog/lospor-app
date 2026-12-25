@@ -1,4 +1,5 @@
-import { apiServerJson, getLiveSession } from "@/lib/live-session"
+import { apiServerJson, getLiveSessionResult } from "@/lib/live-session"
+import { ServerUnreachable } from "@/components/ServerUnreachable"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -156,7 +157,8 @@ function StatCard({
 }
 
 export default async function DashboardPage({ searchParams }: { searchParams?: Promise<{ scope?: string; limit?: string; theatre?: string; assignee?: string }> }) {
-  const session = await getLiveSession()
+  const { session, unavailable } = await getLiveSessionResult()
+  if (unavailable) return <ServerUnreachable />
   if (!session?.user?.id) return null
   const t = await getTranslations()
   const locale = await getLocale()

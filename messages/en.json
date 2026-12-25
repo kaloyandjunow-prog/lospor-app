@@ -21,6 +21,9 @@
     "notFoundTitle": "Page not found",
     "notFoundDescription": "Check the address or return to the dashboard.",
     "returnToDashboard": "Return to dashboard",
+    "unreachableTitle": "No connection to the server",
+    "unreachableDescription": "Trying again by itself; there is nothing you need to do.",
+    "unreachableRetry": "Try now",
     "errorTitle": "This page could not be loaded",
     "errorDescription": "Try again. If the problem continues, contact the installation administrator.",
     "errorRetry": "Try again"
