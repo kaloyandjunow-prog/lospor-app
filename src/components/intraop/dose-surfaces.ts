@@ -1,5 +1,6 @@
 "use client"
 
+import { routesForTechniques, techniqueRouteFor } from "@lospor/core/technique-routes"
 import { suggestedDoseFromWeights } from "@/lib/dose-calc"
 import { resolveAdultDrugSelectorSurface } from "@/lib/drug-selector-surface"
 import {
@@ -14,6 +15,7 @@ import {
   resolvePediatricInfusionProfileSurface,
   selectApplicablePediatricDrugProfile,
   selectApplicablePediatricInfusionProfile,
+  visiblePediatricInfusionRoutes,
   type AdultDoseProfileRule,
   type PediatricDrugProfileRule,
   type PediatricDrugSelectionResolution,
@@ -182,6 +184,11 @@ export function createDoseSurfaces({
     return surface && !guidanceEnabled ? manualDrugSurface(surface) : surface
   }
 
+  /** The technique's own route first, and the baricity the case calls for. */
+  function forCase<T extends { route: string; routes: string[] }>(name: string, surface: T): T {
+    return withCaseFormulation({ ...surface, routes: routesForTechniques(name, surface.routes, techniques) }, techniques)
+  }
+
   function pediatricSurfaceFor(name: string, route?: string): PediatricDrugSelectionResolution | null {
     const { profile } = selectApplicablePediatricDrugProfile({
       medicationKey: name,
@@ -189,8 +196,10 @@ export function createDoseSurfaces({
       weightKg: tbw,
       profiles: pediatricDrugProfiles,
     })
-    const resolution = profile ? pediatricProfileResolution(profile, route) : null
-    return resolution ? withCaseFormulation(resolution, techniques) : null
+    const usual = profile ? pediatricProfileResolution(profile, route) : null
+    const caseRoute = usual && route == null ? techniqueRouteFor(name, usual.routes, techniques) : undefined
+    const resolution = profile && caseRoute ? pediatricProfileResolution(profile, caseRoute) ?? usual : usual
+    return resolution ? forCase(name, resolution) : null
   }
 
   // Thin wrapper over the shared pure dosing logic (src/lib/dose-calc.ts).
@@ -305,10 +314,12 @@ export function createDoseSurfaces({
       profiles: pediatricInfusionProfiles,
     })
     if (!profile) return { rule: null, surface: null, conflict }
+    // Opened without a route: a local anaesthetic runs where the catheter is.
+    const caseRoute = route ?? techniqueRouteFor(name, visiblePediatricInfusionRoutes(profile), techniques, "infusion")
     return {
       rule: profile,
       surface: (() => {
-        const surface = resolvePediatricInfusionProfileSurface({ rule: profile, route })
+        const surface = resolvePediatricInfusionProfileSurface({ rule: profile, route: caseRoute })
         return guidanceEnabled ? surface : manualDrugSurface(surface)
       })(),
       conflict: false,
@@ -394,8 +405,11 @@ export function createDoseSurfaces({
   }
 
   function adultBolusSurface(name: string, route?: string): DrugSelectionSurface | null {
-    const surface = adultBolusSurfaceFromRules(name, route)
-    return surface ? withCaseFormulation(surface, techniques) : null
+    const usual = adultBolusSurfaceFromRules(name, route)
+    // Opened without a route: a local anaesthetic goes where the block is.
+    const caseRoute = usual && route == null ? techniqueRouteFor(name, usual.routes, techniques) : undefined
+    const surface = caseRoute ? adultBolusSurfaceFromRules(name, caseRoute) ?? usual : usual
+    return surface ? forCase(name, surface) : null
   }
 
   function adultBolusSurfaceFromRules(name: string, route?: string): DrugSelectionSurface | null {

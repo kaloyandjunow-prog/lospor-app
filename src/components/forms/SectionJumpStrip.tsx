@@ -1,5 +1,6 @@
 "use client"
 
+import { useLocale } from "next-intl"
 import { useEffect, useState } from "react"
 import { OverflowCueScroll } from "@/components/ui/OverflowCueScroll"
 
@@ -41,11 +42,12 @@ export function SectionJumpStrip({ sections, anchorPrefix, testId, className = "
   /** Shown under the links: the allergy warning, where there is one. */
   children?: React.ReactNode
 }) {
+  const bg = useLocale().startsWith("bg")
   const active = useActiveJumpSection(sections.map(section => section.id), anchorPrefix)
   const jump = (id: string) => document.getElementById(`${anchorPrefix}${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" })
   return (
     <div className={`sticky top-20 z-[35] -mx-1 space-y-1.5 border-b border-slate-200 bg-white/95 px-1 py-1.5 backdrop-blur dark:border-[#2a2a2a] dark:bg-[#111]/95 ${className}`} data-testid={testId}>
-      <OverflowCueScroll horizontal className="min-w-0" contentClassName="flex gap-1" testId={testId ? `${testId}-rail` : undefined} startLabel="Scroll sections left" endLabel="Scroll sections right">
+      <OverflowCueScroll horizontal className="min-w-0" contentClassName="flex gap-1" testId={testId ? `${testId}-rail` : undefined} startLabel={bg ? "Разделите наляво" : "Scroll sections left"} endLabel={bg ? "Разделите надясно" : "Scroll sections right"}>
         {sections.map(section => (
           <button
             key={section.id}

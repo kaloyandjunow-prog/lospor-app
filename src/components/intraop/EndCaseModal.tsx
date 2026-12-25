@@ -1,4 +1,6 @@
 "use client"
+import { amountWithStrength } from "@lospor/core/entry-detail"
+import { tciTargetText } from "@lospor/core/tci"
 import { portalHost } from "@/lib/portal-host"
 import { useState } from "react"
 import { useLocale } from "next-intl"
@@ -104,18 +106,19 @@ export function EndCaseModal({ agents, infusions, fluids, gasSettings = [], weig
     const finalizedFluidWithAmounts: { id: string; amount: number; category: string; endTs: string }[] = []
     const discontinuedGasIds: string[] = []
     const continuesAfterEnd: string[] = []
+    const fluidName = (name: string) => displayClinicalCode("option:INTRAOP_FLUID", name, locale, { label: name })
     const fluidEndTs = endAt ?? serverNow().toISOString()
 
     for (const a of agents) {
       const d = decisions[`agent-${a.startCol}`]
-      if (d === "continue") continuedItems.push(`${a.name} (inhalational agent)`)
+      if (d === "continue") continuedItems.push(`${displayClinicalCode("option:INHALATIONAL_AGENT", a.name, locale, { label: a.name })} (${locale === "bg" ? "инхалационен анестетик" : "inhalational agent"})`)
       // 10.8.0: either way the record stops at the end; "continue" marks it as going on after the case.
       if (d === "discontinue" || d === "continue") discontinuedAgentCols.push(a.startCol)
       if (d === "continue") continuesAfterEnd.push(`agent-${a.startCol}`)
     }
     for (const inf of infusions) {
       const d = decisions[`inf-${inf.id}`]
-      if (d === "continue") continuedItems.push(`${inf.name} infusion (${inf.rate} ${inf.unit})`)
+      if (d === "continue") continuedItems.push(`${displayClinicalCode("option:INTRAOP_INFUSION", inf.name, locale, { label: inf.name })}: ${locale === "bg" ? "инфузия" : "infusion"} (${tciTargetText(inf) ?? amountWithStrength(`${inf.rate} ${inf.unit}`, inf.unit, inf.concentration)})`)
       if (d === "continue") continuesAfterEnd.push(`inf-${inf.id}`)
       if (d === "discontinue" || d === "continue") {
         const tot = calcInfusionTotal(inf, ibw, tbw, weightBasis, null, tciPatient)
@@ -128,8 +131,8 @@ export function EndCaseModal({ agents, infusions, fluids, gasSettings = [], weig
       const cat = f.category ?? "Crystalloids"
       if (d === "continue") continuedItems.push(
         f.fluidEntryMode === "RATE"
-          ? `${f.name} (fluid at ${currentFluidRate(f) ?? f.rate ?? ""} mL/h)`
-          : `${f.name} (fluid)`,
+          ? `${fluidName(f.name)} (${currentFluidRate(f) ?? f.rate ?? ""} mL/h)`
+          : fluidName(f.name),
       )
       if (d === "continue") continuesAfterEnd.push(`fluid-${f.id}`)
       if (d !== "discontinue" && d !== "continue") continue

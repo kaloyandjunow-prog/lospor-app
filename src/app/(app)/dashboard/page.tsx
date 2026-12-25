@@ -238,7 +238,7 @@ export default async function DashboardPage({ searchParams }: { searchParams?: P
           href={scopeHref("all", filter)}
           active={scope === "all"}
           icon={
-            <div className="h-12 w-12 rounded-full bg-blue-100 flex items-center justify-center">
+            <div className="h-12 w-12 rounded-full bg-blue-100 dark:bg-blue-900/40 flex items-center justify-center">
               <FileText className="h-6 w-6 text-blue-600" />
             </div>
           }
@@ -249,7 +249,7 @@ export default async function DashboardPage({ searchParams }: { searchParams?: P
           href={scopeHref("month", filter)}
           active={scope === "month"}
           icon={
-            <div className="h-12 w-12 rounded-full bg-green-100 flex items-center justify-center">
+            <div className="h-12 w-12 rounded-full bg-green-100 dark:bg-green-900/40 flex items-center justify-center">
               <Activity className="h-6 w-6 text-green-600" />
             </div>
           }
@@ -260,7 +260,7 @@ export default async function DashboardPage({ searchParams }: { searchParams?: P
           href={scopeHref("icu", filter)}
           active={scope === "icu"}
           icon={
-            <div className="h-12 w-12 rounded-full bg-red-100 flex items-center justify-center">
+            <div className="h-12 w-12 rounded-full bg-red-100 dark:bg-red-900/40 flex items-center justify-center">
               <Users className="h-6 w-6 text-red-600" />
             </div>
           }

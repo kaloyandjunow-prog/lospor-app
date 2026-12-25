@@ -83,7 +83,7 @@ describe("the sidebar preoperative layout", () => {
   it("keeps an allergy in view in the sidebar once one is recorded", () => {
     const { container } = renderForm("sidebar")
     expect(screen.queryByTestId("sidebar-allergy")).toBeNull()
-    fireEvent.click(container.querySelector("[aria-label='allergies: Yes']")!)
+    fireEvent.click(container.querySelector("[aria-label='Drug / substance allergies: Yes']")!)
     expect(screen.getAllByTestId("sidebar-allergy").length).toBeGreaterThan(0)
   })
 
@@ -166,9 +166,9 @@ describe("the sidebar preoperative layout", () => {
     renderForm("sidebar")
     const history = document.getElementById("preop-sec-anamnesis")!
     const airway = document.getElementById("preop-sec-airway")!
-    const named = (root: HTMLElement) => Array.from(root.querySelectorAll("button")).filter(button => (button.getAttribute("aria-label") ?? "").startsWith("difficultAirwayHistory"))
+    const named = (root: HTMLElement) => root.querySelectorAll("[aria-labelledby='difficultAirwayHistory-label'] button")
     expect(named(history).length).toBeGreaterThan(0)
-    expect(named(airway)).toHaveLength(0)
+    expect(named(airway).length).toBe(0)
   })
 
   it("puts the anamnesis rows in two columns on a wide screen only", () => {

@@ -351,7 +351,7 @@ export function IntraopTimetable({
     FLUID_DEFAULT_CONCENTRATIONS, FLUID_CONFIGS,
     INFUSION_CONFIGS, INFUSION_WEIGHT_BASIS, INFUSION_ROUTES, QUICK_RATES,
     INFUSION_ROUTE_PROFILES,
-  } = useIntraopLibraryConfig({ drugLibOpts, fluidLibOpts, infusionLibOpts, dark: useDarkTheme() })
+  } = useIntraopLibraryConfig({ drugLibOpts, fluidLibOpts, infusionLibOpts, techniques, dark: useDarkTheme() })
   // Each drug's chip on the chart, in the colour its menu shows (10.0.0): the
   // hospital's own, else its group's. Drawn in the colours in use, so an
   // earlier case follows a change too.

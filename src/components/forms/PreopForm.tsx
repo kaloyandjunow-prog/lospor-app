@@ -584,7 +584,7 @@ export function PreopForm({ defaultValues, onSubmit, onAutoSave, layoutMode = "s
               <Label className="text-xs font-semibold uppercase tracking-wide text-slate-500">{t("preop.bloodPressure")}{vitalsRequired.bloodPressure && <span className="text-red-500"> *</span>}</Label>
               <button type="button"
                 onClick={() => toggleUTO("bp", () => { setValue("bpSystolic", undefined); setValue("bpDiastolic", undefined) })}
-                className={`text-xs px-2.5 py-1 rounded-full border transition-all ${vitalsUTO.has("bp") ? "bg-slate-200 border-slate-400 text-slate-700 font-semibold" : "border-slate-200 text-slate-400 hover:border-slate-300"}`}>
+                className={`text-xs px-2.5 py-1 rounded-full border transition-all ${vitalsUTO.has("bp") ? "bg-slate-200 border-slate-400 text-slate-700 dark:bg-[#333] dark:border-[#555] font-semibold" : "border-slate-200 text-slate-400 hover:border-slate-300"}`}>
                 {t("preop.unableToObtain")}
               </button>
             </div>
@@ -625,7 +625,7 @@ export function PreopForm({ defaultValues, onSubmit, onAutoSave, layoutMode = "s
                   {v.id === "heartRate" && shownField("heartArrhythmia") && (
                     <Controller name="heartArrhythmia" control={control} render={({ field }) => (
                       <label className="flex items-center gap-1.5 cursor-pointer">
-                        <ClinicalYesNo id="heartArrhythmia" value={field.value ?? null} onChange={field.onChange} />
+                        <ClinicalYesNo id="heartArrhythmia" name={t("preop.arrhythmia")} value={field.value ?? null} onChange={field.onChange} />
                         <span className="text-xs text-slate-500">{t("preop.arrhythmia")}</span>
                       </label>
                     )} />
@@ -633,7 +633,7 @@ export function PreopForm({ defaultValues, onSubmit, onAutoSave, layoutMode = "s
                 </div>
                 <button type="button"
                   onClick={() => toggleUTO(v.id, () => setValue(v.id, undefined))}
-                  className={`text-xs px-2.5 py-1 rounded-full border transition-all ${vitalsUTO.has(v.id) ? "bg-slate-200 border-slate-400 text-slate-700 font-semibold" : "border-slate-200 text-slate-400 hover:border-slate-300"}`}>
+                  className={`text-xs px-2.5 py-1 rounded-full border transition-all ${vitalsUTO.has(v.id) ? "bg-slate-200 border-slate-400 text-slate-700 dark:bg-[#333] dark:border-[#555] font-semibold" : "border-slate-200 text-slate-400 hover:border-slate-300"}`}>
                   {t("preop.unableToObtain")}
                 </button>
               </div>
@@ -673,7 +673,7 @@ export function PreopForm({ defaultValues, onSubmit, onAutoSave, layoutMode = "s
       <SectionCard id="preop-sec-airway" title={`${t("preop.airwaySection")} *`} error={fieldErrors.has("airway")} action={
         <button type="button"
           onClick={() => setValue("airwayUnobtainable", !airwayUTO)}
-          className={`text-xs px-3 py-1 rounded-full border transition-all ${airwayUTO ? "bg-slate-200 border-slate-400 text-slate-700 font-semibold" : "border-slate-200 text-slate-400 hover:border-slate-300"}`}>
+          className={`text-xs px-3 py-1 rounded-full border transition-all ${airwayUTO ? "bg-slate-200 border-slate-400 text-slate-700 dark:bg-[#333] dark:border-[#555] font-semibold" : "border-slate-200 text-slate-400 hover:border-slate-300"}`}>
           {t("preop.unableToObtain")}
         </button>
       }>
@@ -765,7 +765,7 @@ export function PreopForm({ defaultValues, onSubmit, onAutoSave, layoutMode = "s
             {shownField("anticipatedDifficultAirway") && (
             <div className="flex items-center gap-2">
               <Controller name="anticipatedDifficultAirway" control={control} render={({ field }) => (
-                <ClinicalYesNo id="anticipatedDifficultAirway" value={field.value ?? null} tone="danger" onChange={field.onChange} />
+                <ClinicalYesNo id="anticipatedDifficultAirway" name={t("preop.anticipatedDifficultAirway")} value={field.value ?? null} tone="danger" onChange={field.onChange} />
               )} />
               <Label htmlFor="anticipatedDifficultAirway" className="font-normal cursor-pointer">{t("preop.anticipatedDifficultAirway")}</Label>
             </div>
@@ -796,7 +796,7 @@ export function PreopForm({ defaultValues, onSubmit, onAutoSave, layoutMode = "s
               <AsaSuggestionNotice suggestion={asaSuggestion} bmi={bmi} />
             )}
             {emergencySurgery && (
-              <div className="flex items-center gap-2 text-xs text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-1.5">
+              <div className="flex items-center gap-2 text-xs text-red-600 bg-red-50 border border-red-200 dark:text-red-300 dark:bg-red-950/30 dark:border-red-900 rounded-lg px-3 py-1.5">
                 {t("preop.emergencyAsaSuffix")}
               </div>
             )}
@@ -809,7 +809,7 @@ export function PreopForm({ defaultValues, onSubmit, onAutoSave, layoutMode = "s
           {!isPediatric && <p className="text-xs text-slate-500">{t("preop.scoresNote")}</p>}
         </div>
 
-        {layoutMode === "scroll" && sectionOn("PLANNED_ANAESTHESIA") && <Controller name="plannedAnaesthesia" control={control} render={({ field }) => <PlannedAnaesthesiaField value={field.value} onChange={field.onChange} />} />}
+        {layoutMode === "scroll" && sectionOn("PLANNED_ANAESTHESIA") && <Controller name="plannedAnaesthesia" control={control} render={({ field }) => <PlannedAnaesthesiaField value={field.value} onChange={field.onChange} medications={currentMedications} />} />}
 
         {/* Calculated risk scores */}
         {isPediatric ? (
@@ -836,7 +836,7 @@ export function PreopForm({ defaultValues, onSubmit, onAutoSave, layoutMode = "s
       {/* The plan, after the ASA it follows from; the legacy page keeps it under the risk scores. */}
       {layoutMode !== "scroll" && sectionOn("PLANNED_ANAESTHESIA") && (
         <SectionCard id="preop-sec-planned" title={t("preop.plannedAnaesthesia")}>
-          <Controller name="plannedAnaesthesia" control={control} render={({ field }) => <PlannedAnaesthesiaField bare value={field.value} onChange={field.onChange} />} />
+          <Controller name="plannedAnaesthesia" control={control} render={({ field }) => <PlannedAnaesthesiaField bare value={field.value} onChange={field.onChange} medications={currentMedications} />} />
         </SectionCard>
       )}
 

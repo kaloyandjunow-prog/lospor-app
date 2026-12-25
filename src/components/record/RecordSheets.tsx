@@ -1,5 +1,6 @@
 "use client"
 
+import { techniqueName } from "@lospor/core/technique-name"
 import { format } from "date-fns"
 import { useMemo } from "react"
 import { plannedProcedureLabel, plannedProcedureText } from "@lospor/core/procedure-codes"
@@ -34,7 +35,7 @@ import { recordPageCss } from "./record-page-css"
  * The anaesthesia record (mock E): one document for the case summary on the web and for the print sheet.
  * Portrait first page (who, risk, airway, access, the event log and the vitals), one landscape page with
  * the whole timetable, and a closing page (episodes, totals, fluids, recovery, name and signatures).
- * Light paper in every theme; pages grow with the case, none is cut off.
+ * On screen it follows the theme (globals.css, .case-sheet); printed it is always light paper. Pages grow with the case, none is cut off.
  */
 const H = "rec-h text-[9px] font-bold tracking-[0.12em] uppercase text-blue-900 mb-1"
 const BOX = "border border-slate-200 rounded-md p-2 bg-white break-inside-avoid"
@@ -98,7 +99,7 @@ export function RecordSheets({ data, locale }: { data: CaseDetail; locale: strin
   ]
 
   return (
-    <div className="record-root text-slate-900" data-testid="record-sheets">
+    <div className="record-root case-sheet text-slate-900" data-testid="record-sheets">
       <style>{recordPageCss(hospital, R.page, R.of)}</style>
 
       {/* ── Portrait: who, risk, airway, access, the event log, the vitals ── */}
@@ -166,7 +167,7 @@ export function RecordSheets({ data, locale }: { data: CaseDetail; locale: strin
           <div className={BOX}><p className={H}>{R.access}</p><F label="" value={accessLabel(i, vascular, locale) || "—"} /></div>
           <div className={BOX}><p className={H}>{R.technique}</p>
             <div className="text-[10.5px] leading-snug">
-              {techniques.length > 0 && <div>{techniques.map(t => displayClinicalCode("option:TECHNIQUE", t, locale)).join(" + ")}</div>}
+              {techniques.length > 0 && <div>{techniques.map(t => techniqueName(t, locale, { sides: (i as { techniqueSides?: unknown } | null | undefined)?.techniqueSides })).join(" + ")}</div>}
               {ventModes.length > 0 && <div>{ventModes.map(m => displayClinicalCode("ventilationMode", m, locale)).join(", ")}{i?.peepCmH2O != null ? ` · PEEP ${i.peepCmH2O}` : ""}</div>}
               {i?.volatileAgent && <div>{displayClinicalCode("option:INHALATIONAL_AGENT", i.volatileAgent, locale, { label: i.volatileAgent })}</div>}
               {positions.length > 0 && <div>{positions.map(pos => displayClinicalCode("option:POSITION", pos, locale)).join(" → ")}</div>}
@@ -195,7 +196,7 @@ export function RecordSheets({ data, locale }: { data: CaseDetail; locale: strin
           <div className="text-[9.5px] text-slate-500">{plannedProcedureLabel(p, locale)}{data.caseCode ? ` · ${L.caseLbl} ${data.caseCode}` : ""} · {printCaseDate(i, locale)}</div>
         </div>
         <div className="overflow-x-auto">
-          <div className="min-w-[720px]"><RecordChart model={model} labelWidth={locale === "bg" ? 132 : 118} /></div>
+          <div className="min-w-[720px]"><RecordChart model={model} locale={locale} labelWidth={locale === "bg" ? 132 : 118} /></div>
         </div>
         <div className="flex flex-wrap gap-x-4 text-[10px] text-slate-500 mt-1">
           <span><i className="inline-block w-[9px] h-[9px] rotate-45 bg-[#0369a1] mr-1.5" />{R.dose}</span>
@@ -222,7 +223,7 @@ export function RecordSheets({ data, locale }: { data: CaseDetail; locale: strin
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 mb-1.5">
           <div className={BOX}><p className={H}>{R.drugTotals}</p>
             <table className="w-full text-[10.5px]"><tbody>
-              {drugTotals.map(d => <tr key={d.name} className="border-b border-slate-100"><td>{drugName(d.name)}</td><td className="text-right font-bold">{d.total} {d.unit}</td></tr>)}
+              {drugTotals.map(d => <tr key={`${d.name}|${d.unit}|${d.concentration ?? ""}`} className="border-b border-slate-100"><td>{drugName(d.name)}{d.concentration ? ` ${d.concentration}` : ""}</td><td className="text-right font-bold">{d.total} {d.unit}</td></tr>)}
               {infTotals.map(d => <tr key={d.name} className="border-b border-slate-100"><td>{displayClinicalCode("option:INTRAOP_INFUSION", d.name, locale, { label: d.name })} {R.infusionSuffix}</td><td className="text-right font-bold">{formatInfusionTotal(d)}{d.volumeMl != null ? ` · ${d.volumeMl} mL` : ""}{d.stopUnconfirmed ? L.stopUnconfirmedNote : ""}</td></tr>)}
             </tbody></table>
             {drugTotals.length + infTotals.length === 0 && <p className="text-[10px] text-slate-400">{L.noDrugs}</p>}

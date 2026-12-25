@@ -108,7 +108,7 @@ export function buildDrugFlyoutState({
   const cfg = infusionConfigs[name]
   const pediatricProfiles = isPediatric && mode === "bolus" ? surfaces.pediatricProfilesFor(name) : []
   const pediatricSurface = pediatricProfiles.length === 1
-    ? surfaces.pediatricProfileResolution(pediatricProfiles[0])
+    ? surfaces.pediatricSurfaceFor(name)
     : null
   const hiddenPediatricProfile = pediatricProfiles.find(profile => profile.availability === "HIDDEN")
   const pediatricInfusion = mode === "infusion"

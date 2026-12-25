@@ -53,7 +53,7 @@ export function PreopAnamnesisFields({
       {shownField("allergies") && (<>
       <div className="flex items-center gap-2">
         <Controller name="allergies" control={control} render={({ field }) => (
-          <ClinicalYesNo id="allergies" value={field.value ?? null} tone="danger" onChange={(answer) => {
+          <ClinicalYesNo id="allergies" name={t("preop.allergies")} value={field.value ?? null} tone="danger" onChange={(answer) => {
             field.onChange(answer)
             // Cleared on "no" and on "not asked" alike: either way the
             // recorded allergens no longer have a question behind them.
@@ -92,7 +92,7 @@ export function PreopAnamnesisFields({
       {shownField("latexAllergy") && (
       <div className="flex items-center gap-2">
         <Controller name="latexAllergy" control={control} render={({ field }) => (
-          <ClinicalYesNo id="latexAllergy" value={field.value ?? null} onChange={field.onChange} tone="danger" />
+          <ClinicalYesNo id="latexAllergy" name={t("preop.latexAllergy")} value={field.value ?? null} onChange={field.onChange} tone="danger" />
         )} />
         <Label htmlFor="latexAllergy" className="font-normal cursor-pointer">{t("preop.latexAllergy")}</Label>
       </div>
@@ -102,7 +102,7 @@ export function PreopAnamnesisFields({
       {shownField("unexplainedAnaesthesiaComplications") && (
       <div className="flex items-center gap-2">
         <Controller name="unexplainedAnaesthesiaComplications" control={control} render={({ field }) => (
-          <ClinicalYesNo id="unexplainedAnaesthesiaComplications" value={field.value ?? null} tone="danger" onChange={field.onChange} />
+          <ClinicalYesNo id="unexplainedAnaesthesiaComplications" name={t("preop.unexplainedAnaesthesiaComplications")} value={field.value ?? null} tone="danger" onChange={field.onChange} />
         )} />
         <Label htmlFor="unexplainedAnaesthesiaComplications" className="font-normal cursor-pointer">{t("preop.unexplainedAnaesthesiaComplications")}</Label>
       </div>
@@ -111,7 +111,7 @@ export function PreopAnamnesisFields({
       {shownField("difficultAirwayHistory") && (<>
       <div className="flex items-center gap-2">
         <Controller name="difficultAirwayHistory" control={control} render={({ field }) => (
-          <ClinicalYesNo id="difficultAirwayHistory" value={field.value ?? null} tone="danger" onChange={field.onChange} />
+          <ClinicalYesNo id="difficultAirwayHistory" name={t("preop.difficultAirway")} value={field.value ?? null} tone="danger" onChange={field.onChange} />
         )} />
         <Label htmlFor="difficultAirwayHistory" className="font-normal cursor-pointer">{t("preop.difficultAirway")}</Label>
       </div>
@@ -130,7 +130,7 @@ export function PreopAnamnesisFields({
       {shownField("malignantHyperthermiaHistory") && (
       <div className="flex items-center gap-2">
         <Controller name="malignantHyperthermiaHistory" control={control} render={({ field }) => (
-          <ClinicalYesNo id="malignantHyperthermiaHistory" value={field.value ?? null} tone="danger" onChange={field.onChange} />
+          <ClinicalYesNo id="malignantHyperthermiaHistory" name={t("preop.malignantHyperthermiaHistory")} value={field.value ?? null} tone="danger" onChange={field.onChange} />
         )} />
         <Label htmlFor="malignantHyperthermiaHistory" className="font-normal cursor-pointer">{t("preop.malignantHyperthermiaHistory")}</Label>
       </div>
@@ -138,7 +138,7 @@ export function PreopAnamnesisFields({
       {shownField("familyAnesthesiaProblems") && (<>
       <div className="flex items-center gap-2">
         <Controller name="familyAnesthesiaProblems" control={control} render={({ field }) => (
-          <ClinicalYesNo id="familyAnesthesiaProblems" value={field.value ?? null} tone="danger" onChange={(answer) => {
+          <ClinicalYesNo id="familyAnesthesiaProblems" name={t("preop.familyAnesthesia")} value={field.value ?? null} tone="danger" onChange={(answer) => {
             field.onChange(answer)
             if (answer !== true) setValue("familyAnesthesiaDetails", "", { shouldDirty: true })
           }} />
@@ -159,7 +159,7 @@ export function PreopAnamnesisFields({
       {shownField("dentalProsthetics") && (
       <div className="flex items-center gap-2">
         <Controller name="dentalProsthetics" control={control} render={({ field }) => (
-          <ClinicalYesNo id="dentalProsthetics" value={field.value ?? null} onChange={field.onChange} />
+          <ClinicalYesNo id="dentalProsthetics" name={t("preop.dentalProsthetics")} value={field.value ?? null} onChange={field.onChange} />
         )} />
         <Label htmlFor="dentalProsthetics" className="font-normal cursor-pointer">{t("preop.dentalProsthetics")}</Label>
       </div>
@@ -167,7 +167,7 @@ export function PreopAnamnesisFields({
       {shownField("looseTeeth") && (
       <div className="flex items-center gap-2">
         <Controller name="looseTeeth" control={control} render={({ field }) => (
-          <ClinicalYesNo id="looseTeeth" value={field.value ?? null} onChange={field.onChange} />
+          <ClinicalYesNo id="looseTeeth" name={t("preop.looseTeeth")} value={field.value ?? null} onChange={field.onChange} />
         )} />
         <Label htmlFor="looseTeeth" className="font-normal cursor-pointer">{t("preop.looseTeeth")}</Label>
       </div>
@@ -178,7 +178,7 @@ export function PreopAnamnesisFields({
       {shownField("smoking") && (
       <div className="flex items-center gap-2">
         <Controller name="smoking" control={control} render={({ field }) => (
-          <ClinicalYesNo id="smoking" value={field.value ?? null} onChange={field.onChange} />
+          <ClinicalYesNo id="smoking" name={t("preop.smoking")} value={field.value ?? null} onChange={field.onChange} />
         )} />
         <Label htmlFor="smoking" className="font-normal cursor-pointer">{t("preop.smoking")}</Label>
       </div>
@@ -186,7 +186,7 @@ export function PreopAnamnesisFields({
       {shownField("substanceAbuse") && (
       <div className="flex items-center gap-2">
         <Controller name="substanceAbuse" control={control} render={({ field }) => (
-          <ClinicalYesNo id="substanceAbuse" value={field.value ?? null} onChange={field.onChange} />
+          <ClinicalYesNo id="substanceAbuse" name={t("preop.substanceAbuse")} value={field.value ?? null} onChange={field.onChange} />
         )} />
         <Label htmlFor="substanceAbuse" className="font-normal cursor-pointer">{t("preop.substanceAbuse")}</Label>
       </div>
@@ -211,7 +211,7 @@ export function PreopAnamnesisFields({
           return (
             <div key={item.id} className="flex items-start gap-2">
               <Controller name={item.id} control={control} render={({ field }) => (
-                <ClinicalYesNo id={item.id} value={field.value ?? null} onChange={field.onChange} className="mt-0.5" />
+                <ClinicalYesNo id={item.id} name={t(item.labelKey)} value={field.value ?? null} onChange={field.onChange} className="mt-0.5" />
               )} />
               <div>
                 <Label htmlFor={item.id} className="font-normal cursor-pointer leading-snug">{t(item.labelKey)}</Label>
@@ -236,7 +236,7 @@ export function PreopAnamnesisFields({
         ] as const).filter(item => shownField(item.id)).map(item => (
           <div key={item.id} className="flex items-center gap-2">
             <Controller name={item.id} control={control} render={({ field }) => (
-              <ClinicalYesNo id={item.id} value={field.value ?? null} onChange={field.onChange} />
+              <ClinicalYesNo id={item.id} name={t(item.labelKey)} value={field.value ?? null} onChange={field.onChange} />
             )} />
             <Label htmlFor={item.id} className="font-normal cursor-pointer">{t(item.labelKey)}</Label>
           </div>
@@ -261,7 +261,7 @@ export function PreopAnamnesisFields({
           return (
             <div key={item.id} className="flex items-start gap-2">
               <Controller name={item.id} control={control} render={({ field }) => (
-                <ClinicalYesNo id={item.id} value={field.value ?? null} onChange={field.onChange} className="mt-0.5" />
+                <ClinicalYesNo id={item.id} name={t(item.labelKey)} value={field.value ?? null} onChange={field.onChange} className="mt-0.5" />
               )} />
               <div>
                 <Label htmlFor={item.id} className="font-normal cursor-pointer leading-snug">{t(item.labelKey)}</Label>
