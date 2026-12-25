@@ -37,6 +37,10 @@ describe("what is missing, asked in the End case window", () => {
     expect(confirm().disabled).toBe(false)
   })
 
+  it("does not ask about a case without fluids", () => {
+    expect(endCaseMissingItems({ ...DONE, fluids: [] }, END)).toEqual([])
+  })
+
   it("takes the position and the complications in place, and shows what was answered", () => {
     const { current } = open({ ...DONE, positions: [], complications: "" })
     fireEvent.click(screen.getByRole("button", { name: "По гръб" }))

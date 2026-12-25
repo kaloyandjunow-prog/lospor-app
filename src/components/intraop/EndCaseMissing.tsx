@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { caseReadiness, type IntraopArea, type ReadinessKind } from "@lospor/core/case-readiness"
+import { askedAtCaseEnd, caseReadiness, type IntraopArea, type ReadinessKind } from "@lospor/core/case-readiness"
 import { READINESS_COPY } from "@/components/case-summary/readiness-labels"
 import { serverNow } from "@/lib/intraop-clock"
 
@@ -33,7 +33,7 @@ export function endCaseMissingItems(record: Record<string, unknown>, endAt: stri
     { clinicalMode: "ADULT", preop: {}, intraop: { ...record, endedAt: endAt ?? serverNow().toISOString() }, postop: null },
     { omitPostop: true },
   )
-  return [...check.blockers, ...check.warnings].flatMap(item => item.target.stage === "intraop" && item.target.area && !SETTLED_IN_END_CASE.has(item.kind)
+  return [...check.blockers, ...check.warnings].flatMap(item => item.target.stage === "intraop" && item.target.area && !SETTLED_IN_END_CASE.has(item.kind) && askedAtCaseEnd(item.kind)
     ? [{ kind: item.kind, area: item.target.area, required: item.severity === "blocker" }] : [])
 }
 

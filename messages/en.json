@@ -583,6 +583,7 @@
   "case": {
     "newTitle": "New Anaesthesia Case",
     "newSubtitle": "Patient name and ID are only used to generate the printable protocol — they are never stored.",
+    "newSubtitleHospital": "The record number and national ID are kept encrypted in the hospital's own system. The name is only used for the protocol and is not kept.",
     "savedSuccess": "Case saved successfully",
     "saveFailed": "Failed to save case. Please try again.",
     "deleteBtn": "Delete",
