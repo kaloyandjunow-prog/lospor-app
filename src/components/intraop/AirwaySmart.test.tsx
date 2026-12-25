@@ -144,24 +144,36 @@ describe("Smart selection, the Airway tab (10.2.0)", () => {
 })
 
 describe("tube depth (10.18.0)", () => {
-  it("is not filled in, is saved when picked and cleared by a second click", () => {
+  const saved = (onChange: ReturnType<typeof setup>["onChange"]) => (onChange.mock.calls[0]![0] as AirwayDeviceEntry[])[0]!.details.tubeDepthCm
+
+  it("is filled in with this patient's depth and saved with the tube; none for an LMA", () => {
     const { onChange } = setup()
     fireEvent.click(screen.getByTestId("airway-smart-card-ORAL_ETT"))
-    const pill = screen.getByTestId("airway-smart-depth-22")
-    expect(pill.getAttribute("aria-pressed")).toBe("false")
-    fireEvent.click(pill)
-    fireEvent.click(pill)
-    fireEvent.click(screen.getByTestId("airway-smart-depth-23"))
+    expect(screen.getByTestId("airway-smart-depth").textContent).toContain("22 cm")
+    expect(screen.queryByTestId("airway-smart-depth-wheel")).toBeNull()
     fireEvent.click(screen.getByTestId("airway-smart-add"))
-    expect((onChange.mock.calls[0]![0] as AirwayDeviceEntry[])[0]!.details.tubeDepthCm).toBe(23)
+    expect(saved(onChange)).toBe(22)
+    fireEvent.click(screen.getByTestId("airway-smart-card-LMA"))
+    expect(screen.queryByTestId("airway-smart-depth")).toBeNull()
   })
 
-  it("saves no depth when none is picked, and asks none for an LMA", () => {
+  it("is turned on the wheel, by an arrow or typed digits", () => {
     const { onChange } = setup()
     fireEvent.click(screen.getByTestId("airway-smart-card-ORAL_ETT"))
+    fireEvent.click(screen.getByTestId("airway-smart-depth"))
+    fireEvent.keyDown(screen.getByTestId("airway-smart-depth-wheel-column"), { key: "ArrowDown" })
+    expect(screen.getByTestId("airway-smart-depth").textContent).toContain("23 cm")
+    for (const key of ["2", "4"]) fireEvent.keyDown(screen.getByTestId("airway-smart-depth-wheel"), { key })
     fireEvent.click(screen.getByTestId("airway-smart-add"))
-    expect((onChange.mock.calls[0]![0] as AirwayDeviceEntry[])[0]!.details.tubeDepthCm).toBeUndefined()
-    fireEvent.click(screen.getByTestId("airway-smart-card-LMA"))
-    expect(screen.queryByTestId("airway-smart-depth-22")).toBeNull()
+    expect(saved(onChange)).toBe(24)
+  })
+
+  it("is not recorded when the wheel is at 0", () => {
+    const { onChange } = setup()
+    fireEvent.click(screen.getByTestId("airway-smart-card-ORAL_ETT"))
+    fireEvent.click(screen.getByTestId("airway-smart-depth"))
+    fireEvent.keyDown(screen.getByTestId("airway-smart-depth-wheel"), { key: "0" })
+    fireEvent.click(screen.getByTestId("airway-smart-add"))
+    expect(saved(onChange)).toBeUndefined()
   })
 })
