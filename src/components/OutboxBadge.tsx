@@ -14,11 +14,11 @@ import type { ConflictInfo } from "@lospor/core/sync"
 import { caseOutbox, onOutboxChange } from "@/lib/case-outbox"
 import { eventOutboxCount, onEventOutboxChange } from "@/lib/event-outbox"
 import { autosaveManager, onConflictDetected, resolveConflict } from "@/lib/autosave-manager"
-import { conflictingFields, serverSectionValues } from "@/lib/conflict-fields"
+import { conflictingFields, serverSectionValues, untouchedFields } from "@/lib/conflict-fields"
 import { useOutboxFlusher } from "@/hooks/useOutboxFlusher"
 import { ConflictModal } from "@/components/ConflictModal"
 
-type ConflictPrompt = ConflictInfo & { serverValues: Record<string, unknown>; keys: string[] }
+type ConflictPrompt = ConflictInfo & { serverValues: Record<string, unknown>; keys: string[]; untouched: Record<string, unknown> }
 
 async function fetchCaseRecord(caseId: string): Promise<Record<string, unknown>> {
   const response = await fetch(`/api/cases/${caseId}`)
@@ -47,9 +47,10 @@ export function OutboxBadge() {
         const serverValues = serverSectionValues(next.section, record)
         const base = autosaveManager.confirmedAt(next.caseId, next.section, next.baseRevision)
         const keys = conflictingFields(next.localPayload, serverValues, base)
-        if (keys.length > 0) { setPrompt({ ...next, serverValues, keys }); return }
+        const untouched = untouchedFields(next.localPayload, serverValues, base)
+        if (keys.length > 0) { setPrompt({ ...next, serverValues, keys, untouched }); return }
         // Nobody else touched what was changed here: there is nothing to ask (10.18.0).
-        await resolveConflict(next, {}).catch(() => {})
+        await resolveConflict(next, untouched).catch(() => {})
         showingRef.current = false
         showNext()
       })
@@ -111,7 +112,7 @@ export function OutboxBadge() {
             showNext()
           }}
           onResolve={(theirs) => {
-            resolveConflict(prompt, theirs)
+            resolveConflict(prompt, { ...prompt.untouched, ...theirs })
               .catch(() => {
                 // Left queued; the next background flush reports it again.
               })

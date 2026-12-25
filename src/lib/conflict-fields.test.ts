@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import bg from "../../messages/bg.json"
 import en from "../../messages/en.json"
 import { dbIntraopToForm, dbPostopToForm, dbPreopToForm, sectionPayload } from "@/app/(app)/cases/new/case-record-mapping"
-import { conflictingFields, serverSectionValues } from "./conflict-fields"
+import { conflictingFields, serverSectionValues, untouchedFields } from "./conflict-fields"
 
 /** The case as the server answers it: instants, text lists, and columns no form has. */
 const record = {
@@ -40,6 +40,17 @@ describe("what the conflict window asks (10.18.0)", () => {
     // The same change on both sides is no conflict; an emptied field against a filled one is.
     expect(conflictingFields({ airwayNotes: "theirs" }, server, base)).toEqual([])
     expect(conflictingFields({ airwayNotes: "" }, server, { airwayNotes: "old" })).toEqual(["airwayNotes"])
+  })
+
+  it("keeps what a colleague wrote in a box left empty here, without asking", () => {
+    const base = { airwayNotes: null, bloodLossMl: 300 }
+    const local = { airwayNotes: "", bloodLossMl: 400 }
+    const server = { airwayNotes: "theirs", bloodLossMl: 300 }
+    expect(conflictingFields(local, server, base)).toEqual([])
+    expect(untouchedFields(local, server, base)).toEqual({ airwayNotes: "theirs" })
+    // Emptied here on purpose is a change, and asked about.
+    expect(untouchedFields({ airwayNotes: "" }, server, { airwayNotes: "before" })).toEqual({})
+    expect(untouchedFields(local, server, null)).toEqual({})
   })
 
   it("has a name in both languages for every field a form saves", async () => {

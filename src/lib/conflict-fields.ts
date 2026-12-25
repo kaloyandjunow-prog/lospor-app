@@ -26,11 +26,24 @@ const NOT_ASKED = new Set([
   "vitals", "drugsAdministered", "timetableData", "keyEvents", "crystalloidsMl", "colloidsMl", "bloodMl", "infusionsMl",
 ])
 
+const same = (a: unknown, b: unknown) => differingFieldKeys({ v: a }, { v: b }, { undefinedClears: true }).length === 0
+
+/**
+ * Fields sent though nobody changed them here (an empty box goes as "" where the record has nothing): what the other
+ * side wrote in them stays, unasked.
+ */
+export function untouchedFields(local: Values, server: Values, base: Values | null): Values {
+  if (!base) return {}
+  return Object.fromEntries(Object.keys(local)
+    .filter(key => !NOT_ASKED.has(key) && same(local[key], base[key]) && !same(local[key], server[key]))
+    .map(key => [key, server[key] ?? null]))
+}
+
 /**
  * The fields to ask about: changed here, changed there, and not to the same thing. `base` is the copy the edit was
  * made on; without it (a reload since) every field changed here that the server holds differently is asked.
  */
 export function conflictingFields(local: Values, server: Values, base: Values | null): string[] {
-  const same = (a: unknown, b: unknown) => differingFieldKeys({ v: a }, { v: b }, { undefinedClears: true }).length === 0
-  return Object.keys(local).filter(key => !NOT_ASKED.has(key) && !same(local[key], server[key]) && !(base && same(base[key], server[key])))
+  const theirs = untouchedFields(local, server, base)
+  return Object.keys(local).filter(key => !Object.hasOwn(theirs, key)).filter(key => !NOT_ASKED.has(key) && !same(local[key], server[key]) && !(base && same(base[key], server[key])))
 }

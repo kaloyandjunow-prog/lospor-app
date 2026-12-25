@@ -300,7 +300,6 @@ export function IntraopForm({ defaultValues, defaultTimetable, preop, onSubmit, 
   const watchedSpO2Monitor = useWatch({ control, name: "spO2Monitor" })
   const watchedEtco2Monitor = useWatch({ control, name: "etco2Monitor" })
   const watchedTempMonitor = useWatch({ control, name: "tempMonitor" })
-  const startTime  = watchedStartTime || "08:00"
   const showAirway   = techniqueIsGeneral(techniques)
   const showGases    = techniqueUsesGas(techniques)
 
