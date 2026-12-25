@@ -61,9 +61,8 @@ export function CaseSidebar({ stages, sections, anchorPrefix, patient, broselow,
   const t = useTranslations()
   const locale = useLocale()
   const { heightUnit, weightUnit } = useUnitPreferences()
-  const active = useActiveJumpSection(sections.map(section => section.id), anchorPrefix)
+  const { active, jump: jumpTo } = useActiveJumpSection(sections.map(section => section.id), anchorPrefix)
   const missingCount = sections.filter(section => section.missing).length
-  const jumpTo = (id: string) => document.getElementById(`${anchorPrefix}${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" })
   const heightText = patient?.heightCm ? (heightUnit === "in" ? `${Math.round(cmToInches(patient.heightCm) * 10) / 10} in` : `${patient.heightCm} cm`) : null
   const weightText = patient?.weightKg ? (weightUnit === "lb" ? `${Math.round(kgToLb(patient.weightKg) * 10) / 10} lb` : `${patient.weightKg} kg`) : null
   const stageLabels = [t("case.stepsShort.preop"), t("case.stepsShort.intraop"), t("case.stepsShort.postop"), t("case.stepsShort.summary")]
