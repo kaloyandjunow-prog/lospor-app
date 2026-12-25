@@ -1313,7 +1313,7 @@
       "amountLabel": "Amount:"
     },
     "historyCardTitle": "Anamnesis",
-    "allergenSearchPlaceholder": "Search allergen (drug name or INN)…",
+    "allergenSearchPlaceholder": "Search allergen: medicine, food, material…",
     "rcriTitle": "RCRI — Cardiac risk factors",
     "rcriHint": "High-risk surgery is set in the Case section above.",
     "suggestedReviewConfirm": "Suggested by comorbidities/medications — review and confirm",

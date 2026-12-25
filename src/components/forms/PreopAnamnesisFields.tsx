@@ -1,7 +1,8 @@
 "use client"
 
 import { Controller, type Control, type UseFormRegister, type UseFormSetValue, type UseFormWatch } from "react-hook-form"
-import { useTranslations } from "next-intl"
+import { useLocale, useTranslations } from "next-intl"
+import { isTypedAllergy, namesLatex, searchAllergens } from "@lospor/core/allergens"
 import type { ReactNode } from "react"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
@@ -44,6 +45,7 @@ export function PreopAnamnesisFields({
   mhQuestions?: ReactNode
 }) {
   const t = useTranslations()
+  const locale = useLocale()
   return (
     <div className="space-y-3">
       <StableColumns columns={columns}>
@@ -65,7 +67,14 @@ export function PreopAnamnesisFields({
           <Controller name="allergyDetails" control={control} render={({ field }) => (
             <TagInput
               value={(field.value ?? []) as Tag[]}
-              onChange={field.onChange}
+              onChange={(tags) => {
+                // Latex has its own question below, and the banner in theatre follows that one.
+                const added = tags.length > (field.value ?? []).length
+                if (added && tags.some(tag => namesLatex(tag.label)) && shownField("latexAllergy")) setValue("latexAllergy", true, { shouldDirty: true })
+                field.onChange(tags)
+              }}
+              extraSuggestions={query => searchAllergens(query, locale).map((name): DrugSearchItem => ({ name }))}
+              freeTextRow={{ label: typed => t("preop.medicationAddTyped", { typed }), typedMark: t("preop.medicationTypedMark"), isTyped: isTypedAllergy }}
               searchUrl="/api/search/drugs"
               renderSuggestion={(item: DrugSearchItem) => ({
                 label: item.inn ? `${item.inn}${item.strength ? ` ${item.strength}` : ""}` : item.name,
