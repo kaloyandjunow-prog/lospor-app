@@ -59,6 +59,7 @@ import { PreopPremedicationOrderSection } from "@/components/forms/PreopPremedic
 import { preopSectionConfigFor, preopVitalsRequirementFor } from "@lospor/core/preop-orders"
 import { diagnosisFreeTextRow } from "@/components/forms/diagnosis-free-text"
 import { PreopMedicationsField } from "@/components/forms/PreopMedicationsField"
+import { useSectionValues } from "@/hooks/useSectionValues"
 import { PreopCaseSection, PreopDemographicsSection } from "@/components/forms/PreopPatientSections"
 import { PreopQuestionList, type PreopPendingSuggestion, type PreopQuestionAnswer } from "@/components/forms/PreopQuestionList"
 import {
@@ -249,7 +250,8 @@ export function PreopForm({ defaultValues, onSubmit, onAutoSave, layoutMode = "s
   }), [ageUnit, ageValue, height, isPediatric, sex])
   const ibw = ibwResolution.available ? ibwResolution.roundedKg : null
   const abw = useMemo(() => !isPediatric && ibw != null && weight ? calcABW(ibw, Number(weight)) : null, [ibw, isPediatric, weight])
-  const asaSuggestion = useMemo(() => suggestASAFromTags(comorbidities ?? [], isPediatric ? null : bmi), [comorbidities, bmi, isPediatric])
+  const plannedDiagnoses = watch("diagnoses")
+  const asaSuggestion = useMemo(() => suggestASAFromTags(comorbidities ?? [], isPediatric ? null : bmi, plannedDiagnoses ?? []), [comorbidities, bmi, isPediatric, plannedDiagnoses])
 
   // Suggestions only — never silently auto-checked, same rule as ASA above.
   // How much of each score was actually asked: the calculators treat an
@@ -298,6 +300,7 @@ export function PreopForm({ defaultValues, onSubmit, onAutoSave, layoutMode = "s
     onAutoSave: onAutoSave as unknown as Parameters<typeof usePreopAutosave>[0]["onAutoSave"],
     disabled: pediatricRecordReadOnly,
   })
+  useSectionValues("preop", caseId, (name, value) => setValue(name as keyof PreopData, value as never))
   useLiveSectionPull("preop", { getValues, setValue } as unknown as Parameters<typeof useLiveSectionPull>[1], caseId)
   const airwayUTO = !!watch("airwayUnobtainable")
   const [selectedTab, setActiveTab] = useState<"patient" | "ai" | "case" | "history" | "exam" | "risk" | "plan">(() => preopFocusTab(focus) ?? "patient")
@@ -792,7 +795,7 @@ export function PreopForm({ defaultValues, onSubmit, onAutoSave, layoutMode = "s
               <div className="bg-blue-50 border border-blue-200 rounded-lg px-3 py-2 space-y-1">
                 <div className="flex items-center gap-2 text-sm text-blue-700">
                   <Lightbulb className="h-4 w-4 shrink-0" />
-                  <span>{t("preop.asaSuggested")}: <strong>ASA {asaSuggestion.cls}</strong> — {t("preop.asaReview")}</span>
+                  <span>{t("preop.asaSuggested")}: <strong>ASA {asaSuggestion.cls}</strong>{asaSuggestion.considerV ? ` (${t("preop.asaConsiderV")})` : ""} — {t("preop.asaReview")}</span>
                 </div>
                 {asaSuggestion.reasons.length > 0 && (
                   <ul className="text-xs text-blue-600 pl-6 list-disc space-y-0.5">

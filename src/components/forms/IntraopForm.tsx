@@ -1,6 +1,7 @@
 "use client"
 
 import { toast } from "sonner"
+import { useSectionValues } from "@/hooks/useSectionValues"
 import { drugContextWarnings, type WarningPatient } from "@lospor/core/drug-context-warnings"
 import { useForm, useWatch, type Resolver } from "react-hook-form"
 import { useIntraopEventTimeline } from "@/hooks/useIntraopEventTimeline"
@@ -96,7 +97,7 @@ export type { IntraopFormFields, IntraopData } from "./intraopSchema"
 import type { PreopSummary } from "@/components/forms/preop-summary"
 
 
-export function IntraopForm({ defaultValues, defaultTimetable, preop, onSubmit, onBack, onAutoSave, onPostopContinued, onDeath, layoutMode = "tabs", caseStarted: caseStartedProp = false, eventLog, onEventOps, readOnly = false, autoEnded: autoEndedProp = false, caseId = null, aiOptIn = false, focus = null, stages }: {
+export function IntraopForm({ defaultValues, defaultTimetable, preop, onSubmit, onBack, onAutoSave, onPostopContinued, onDeath, layoutMode = "tabs", caseStarted: caseStartedProp = false, eventLog, onEventOps, readOnly = false, autoEnded: autoEndedProp = false, onResumed, caseId = null, aiOptIn = false, focus = null, stages }: {
   /** Where the case is, for the case panel (sidebar layout). */
   stages?: CaseStages
   /**
@@ -127,6 +128,8 @@ export function IntraopForm({ defaultValues, defaultTimetable, preop, onSubmit, 
   readOnly?: boolean
   /** Ended automatically after 48 hours; applies while that saved end stands (9.12.1). */
   autoEnded?: boolean
+  /** Resume was pressed: the case is under way again (10.18.0). */
+  onResumed?: () => void
   /** A part of the record to open on arrival, from a readiness "Go to" (1.5.0). */
   focus?: string | null
 }) {
@@ -200,6 +203,7 @@ export function IntraopForm({ defaultValues, defaultTimetable, preop, onSubmit, 
   const calcTbw = preop?.weightKg ?? null
   const { suggestionContext, watchedTechniques: watchedTechniquesForSuggestions } = useIntraopSuggestionContext({ control, preop, readOnly, idealWeightKg: calcIbw, startedAt: chartStartedAt, endedAt: timelineEndedAt, timeZone: timelineZone })
   const endCase = useTimeSectionEndCase(setValue, getValues)
+  useSectionValues("intraop", caseId, (name, value) => setValue(name as keyof IntraopFormFields, value as never))
   const attention = useIntraopAttention({ caseId, log: timelineLog, endedAt: timelineEndedAt, endCaseAt: endCase.request?.at ?? null, timeZone: timelineZone, locale, onEventOps: useApplyEventPatches(setValue, onEventOps), readOnly, vitals: useVitalQuestionContext(preop, readOnly), suggestions: suggestionContext })
 
   // Arithmetic, not interface — see @/lib/intraop-drug-totals.
@@ -322,7 +326,7 @@ export function IntraopForm({ defaultValues, defaultTimetable, preop, onSubmit, 
 
 
   const { handleContinue, doSubmit, handleManualSave, handleSubmitWithTimetable, manualSaved, timeErrors, setTimeErrors, incompleteItems, setIncompleteItems, canContinueIncomplete } = useIntraopSubmit({
-    getValues, timetable, eventLog, startTime, presentsIntubated, airwayNA, onSubmit, onAutoSave, setActiveTab, timelineSectionRef, t,
+    getValues, timetable, eventLog, presentsIntubated, airwayNA, onSubmit, onAutoSave, setActiveTab, timelineSectionRef, t,
   })
 
   const intraopSidebar = layoutMode === "sidebar" ? (
@@ -650,7 +654,7 @@ export function IntraopForm({ defaultValues, defaultTimetable, preop, onSubmit, 
           data={timetable}
           onChange={allergyGate.guard(timetable, suggestionGate.guard(timetable, onTimetableChangeWithTci))}
           endCaseRequest={endCase.request} onEndCaseRequestDone={endCase.done} onEndCase={endCase.ended}
-          onResumeCase={() => { setValue("endTime", ""); setValue("endTimeNextDay", false); setValue("endedAt", null) }}
+          onResumeCase={() => { setValue("endTime", ""); setValue("endTimeNextDay", false); setValue("endedAt", null); onResumed?.() }}
           onPostopContinued={items => onPostopContinued?.(items)}
           onDeath={onDeath}
         />

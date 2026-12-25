@@ -674,7 +674,7 @@ export function IntraopTimetable({
 
   // A vitals edit is a chart edit like any other: the form turns it into a
   // vital event (Core timetableEditToEventOps), so nothing is debounced here.
-  const { vitalDrafts, activeVitalCell, setActiveVitalCell, setVital } = useVitalDraftEntry({
+  const { vitalDrafts, activeVitalCell, setActiveVitalCell, setVital, typeVital, dropVital, commitVital, refusedVital } = useVitalDraftEntry({
     setVitalCell,
     cvpUnit,
   })
@@ -1064,7 +1064,10 @@ export function IntraopTimetable({
             activeCell={activeVitalCell}
             onFocusCell={setActiveVitalCell}
             onBlurCell={cell => setActiveVitalCell(current => current === cell ? null : current)}
-            setVital={setVital}
+            typeVital={typeVital}
+            dropVital={dropVital}
+            commitVital={commitVital}
+            refused={refusedVital}
             lastVitalBefore={lastVitalBefore}
             onOpenStepper={setVitalsPopup}
           />

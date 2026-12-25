@@ -93,6 +93,16 @@ describe("the sidebar preoperative layout", () => {
     expect(badge.dataset.zone).toBe("WHITE")
   })
 
+  it("suggests ASA from a severe diagnosis, and says high-risk surgery without ticking it (10.18.0)", () => {
+    renderForm("sidebar", { diagnoses: [{ label: "Dissection of aorta", code: "I71.0" }], procedures: [{ label: "Colectomy", group: "Colectomy", code: "Colectomy" }] })
+    expect(screen.getByText("ASA IV")).toBeTruthy()
+    expect(document.body.textContent).toContain("(consider V)")
+    expect(screen.getByTestId("high-risk-hint")).toBeTruthy()
+    expect(document.getElementById("highRiskSurgery")!.getAttribute("aria-checked")).not.toBe("true")
+    fireEvent.click(document.getElementById("highRiskSurgery")!)
+    expect(screen.queryByTestId("high-risk-hint")).toBeNull()
+  })
+
   it("is in Bulgarian when the language is", () => {
     renderForm("sidebar", {}, "bg")
     const sidebar = screen.getByTestId("preop-sidebar")

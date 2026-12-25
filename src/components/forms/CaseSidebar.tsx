@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from "next-intl"
 import { AlertTriangle, CheckCircle2 } from "lucide-react"
 import type { BroselowResult } from "@lospor/core/broselow"
 import { BroselowBadge } from "@/components/BroselowBadge"
+import { listOfLabels } from "@/components/preop-summary/facts"
 import { useUnitPreferences } from "@/hooks/useUnitPreferences"
 import { cmToInches, kgToLb } from "@/lib/unit-conversion"
 
@@ -188,7 +189,7 @@ export function CaseSidebar({ stages, sections, anchorPrefix, patient, broselow,
 export function sidebarPatientOf(preop: {
   ageValue?: number | null; ageUnit?: string | null; ageYears?: number | null; sex?: string | null
   heightCm?: number | null; weightKg?: number | null; bmi?: number | null
-  allergies?: boolean | null; allergyDetails?: { label: string }[] | null
+  allergies?: boolean | null; allergyDetails?: unknown
 } | null | undefined, locale: string): SidebarPatient | null {
   if (!preop) return null
   const bg = locale === "bg"
@@ -200,6 +201,6 @@ export function sidebarPatientOf(preop: {
     weightKg: preop.weightKg ?? null,
     bmi: preop.bmi ?? (preop.heightCm && preop.weightKg ? preop.weightKg / ((preop.heightCm / 100) ** 2) : null),
     allergy: preop.allergies === true,
-    allergyDetails: (preop.allergyDetails ?? []).map(item => item.label).filter(Boolean),
+    allergyDetails: listOfLabels(preop.allergyDetails).map(item => item.label).filter((label): label is string => !!label),
   }
 }

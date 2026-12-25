@@ -11,7 +11,7 @@ it("marks a reading copied from the one before, and not a measured one (10.18.0)
     <NextIntlClientProvider locale="en" messages={enMessages}>
       <TimetableVitalsRows rows={VITAL_ROW_DEFS.filter(row => row.key === "heartRate")} vitals={[{ heartRate: 70 }, { heartRate: 70, autoFilled: true }]}
         rowCols={[0, 1]} colCount={2} colW={90} labelWidth={90} rowLabelClass="" cellClass="" emptyLabel="Empty" isFirstRow
-        inputRefs={{ current: new Map() }} drafts={{}} activeCell={null} onFocusCell={vi.fn()} onBlurCell={vi.fn()} setVital={vi.fn()}
+        inputRefs={{ current: new Map() }} drafts={{}} activeCell={null} onFocusCell={vi.fn()} onBlurCell={vi.fn()} typeVital={vi.fn()} dropVital={vi.fn()} commitVital={vi.fn()}
         lastVitalBefore={() => undefined} onOpenStepper={vi.fn()} />
     </NextIntlClientProvider>,
   )

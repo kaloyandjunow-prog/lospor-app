@@ -4,6 +4,7 @@ import { format } from "date-fns"
 import { useMemo } from "react"
 import { plannedProcedureLabel, plannedProcedureText } from "@lospor/core/procedure-codes"
 import { cancellationReasonLabel } from "@lospor/core/case-cancellation"
+import { rcriHistory } from "@lospor/core/risk"
 import { displayApfelRisk, displayRcriRisk, displayStopBangRisk } from "@lospor/core/risk-band-display"
 import { aldreteBand, handoverGroups, stewardBand } from "@lospor/core/postop"
 import { calculateDrugTotals } from "@lospor/core/intraop-summary"
@@ -61,7 +62,9 @@ export function RecordSheets({ data, locale }: { data: CaseDetail; locale: strin
   const ventModes: string[] = Array.isArray(i?.ventilationModes) ? i.ventilationModes : []
   const airwayTools: string[] = Array.isArray(i?.airwayTools) ? i.airwayTools : []
   const vascular = (Array.isArray(i?.vascularAccesses) ? i.vascularAccesses : []) as Array<{ site?: string; siteLabel?: string; size?: string; sizeUnit?: string }>
-  const comorbidities: Tag[] = Array.isArray(p?.comorbidities) ? p.comorbidities : []
+  const recorded: Tag[] = Array.isArray(p?.comorbidities) ? p.comorbidities : []
+  // An illness answered "Yes" only for the RCRI is history all the same (10.18.0).
+  const comorbidities: Tag[] = [...recorded, ...rcriHistory(p as unknown as Record<string, unknown>, recorded, locale).map(label => ({ label }))]
   const text = (raw: string | null | undefined, keys: string[]) => {
     if (!raw) return null
     const trimmed = raw.trim()
@@ -180,6 +183,7 @@ export function RecordSheets({ data, locale }: { data: CaseDetail; locale: strin
           <div className={`${BOX} rec-flow`}>
             <p className={H}>{R.vitals} <span className="font-normal normal-case tracking-normal text-slate-500">· {R.vitalsEveryFive} ({model.vitals.length})</span></p>
             <VitalsTable model={model} labels={R} columns={vitalGroups} bp={locale === "bg" ? "АН" : "BP"} hr={locale === "bg" ? "Пулс" : "HR"} />
+            {model.vitals.some(v => v.autoFilled) && <p className="text-[9px] text-slate-500 mt-1" data-testid="record-vitals-copied">{R.copiedVitals}</p>}
           </div>
         )}
       </section>

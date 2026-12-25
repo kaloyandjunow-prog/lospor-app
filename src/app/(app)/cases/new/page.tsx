@@ -656,6 +656,8 @@ export default function NewCasePage() {
             onBack={() => setStep(0)}
             onAutoSave={data => handleAutoSave("intraop", intraopAutosaveValues(data) as IntraopData)}
             onPostopContinued={items => setContinuedPostopItems(items)}
+            // The old review countdown would close the case while it is being operated on again (10.18.0).
+            onResumed={() => setAwaitingReviewAt(null)}
             onDeath={() => {
               const next = { ...(postopData ?? {}), disposition: "DECEASED" } as PostopData
               setPostopData(next)

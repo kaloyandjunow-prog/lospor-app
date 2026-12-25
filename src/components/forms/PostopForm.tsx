@@ -1,6 +1,7 @@
 "use client"
 
 import { usePostopAutosave } from "@/components/forms/postop/usePostopAutosave"
+import { useSectionValues } from "@/hooks/useSectionValues"
 import { useLiveSectionPull } from "@/app/(app)/cases/new/useLiveSectionPull"
 import { useForm, useWatch, Controller, type Resolver } from "react-hook-form"
 import { useEffect, useMemo, useState } from "react"
@@ -147,6 +148,7 @@ export function PostopForm({ onSubmit, onBack, submitting, onAutoSave, defaultVa
   const { setScore, projected } = usePostopScoreProjection(defaultValues, setValue)
 
   usePostopAutosave({ control, getValues, onAutoSave })
+  useSectionValues("postop", caseId, (name, value) => setValue(name as keyof PostopData, value as never))
   useLiveSectionPull("postop", { getValues, setValue } as unknown as Parameters<typeof useLiveSectionPull>[1], caseId)
 
   const aldreteWatched = useWatch({ control, name: ["aldreteActivity", "aldreteRespiration", "aldreteCirculation", "aldreteConsciousness", "aldreteSpO2"] })
