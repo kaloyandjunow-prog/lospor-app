@@ -261,7 +261,7 @@ export function PostopForm({ onSubmit, onBack, submitting, onAutoSave, defaultVa
           factsTitle={t("preop.sidebar.scores")}
           facts={sidebarScores}
           action={(
-            <Button type="submit" disabled={submitting} className="w-full gap-2 bg-green-600 hover:bg-green-700">
+            <Button type="submit" disabled={submitting} className="h-auto min-h-9 w-full gap-2 whitespace-normal bg-green-600 py-2 hover:bg-green-700">
               <Save className="h-4 w-4" /> {submitting ? t("common.saving") : t("postop.saveCase")}
             </Button>
           )}
