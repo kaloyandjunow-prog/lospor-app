@@ -103,7 +103,7 @@ export function AuditLogSection() {
                 {logs.map(l => (
                   <tr key={l.id} className="hover:bg-slate-50 dark:hover:bg-[#1a1a1a] transition-colors">
                     <td className="px-4 py-2.5 text-slate-400 text-xs whitespace-nowrap">
-                      {new Date(l.createdAt).toLocaleString(undefined, { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}
+                      {new Date(l.createdAt).toLocaleString(locale === "bg" ? "bg-BG" : "en-GB", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}
                     </td>
                     <td className="px-4 py-2.5 text-slate-700 dark:text-slate-300 text-xs">{userName(l.user)}</td>
                     <td className="px-4 py-2.5">

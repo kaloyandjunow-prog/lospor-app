@@ -52,6 +52,7 @@ import { useCaseEventLog } from "./useCaseEventLog"
 import { useStepUrlSync } from "./useStepUrlSync"
 import { intraopAutosaveValues } from "@/lib/intraop-submit"
 import { StepProgress } from "./StepProgress"
+import { CaseTitle } from "./CaseIdentityNote"
 import { PendingCloseBanner } from "./PendingCloseBanner"
 
 type SaveStatus = "idle" | "saving" | "saved" | "queued" | "blocked" | "error"
@@ -579,15 +580,7 @@ export default function NewCasePage() {
         <div className="hidden sm:flex items-center justify-center w-16 h-16 rounded-full bg-blue-50 dark:bg-blue-950 border-2 border-blue-100 dark:border-blue-900 shrink-0">
           <UserRound className="h-9 w-9 text-blue-500 dark:text-blue-400" strokeWidth={1.5} />
         </div>
-        <div className="flex-1">
-          <h1 className="text-xl sm:text-2xl font-bold text-slate-800">
-            {patientName
-              ? <>{patientName}{patientId && <span className="text-slate-400 font-normal text-lg"> — {t("case.patientIdShort", { id: patientId })}</span>}</>
-              : t("case.newTitle")
-            }
-          </h1>
-          <p className="text-slate-500 text-xs sm:text-sm mt-0.5">{t("case.newSubtitle")}</p>
-        </div>
+        <CaseTitle patientName={patientName} patientId={patientId} />
         <div className="shrink-0 flex flex-col items-end gap-1.5">
           {caseId && caseCode && (
             <CaseMeta caseId={caseId} caseCode={caseCode} theatreName={theatreName} />
@@ -656,13 +649,13 @@ export default function NewCasePage() {
             onBack={() => setStep(0)}
             onAutoSave={data => handleAutoSave("intraop", intraopAutosaveValues(data) as IntraopData)}
             onPostopContinued={items => setContinuedPostopItems(items)}
+            onResumed={() => setAwaitingReviewAt(null)} // the old review countdown would close the case during surgery (10.18.0)
             onDeath={() => {
               const next = { ...(postopData ?? {}), disposition: "DECEASED" } as PostopData
               setPostopData(next)
               void saveSection("postop", next, {})
             }}
-            layoutMode={intraopLayout}
-            stages={caseStages}
+            layoutMode={intraopLayout} stages={caseStages}
             eventLog={eventLog}
             onEventOps={applyEventOps}
             readOnly={isWatching} autoEnded={autoEnded} caseId={caseId} aiOptIn={!!preopData?.aiOptIn}
