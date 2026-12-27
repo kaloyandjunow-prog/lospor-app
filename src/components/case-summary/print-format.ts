@@ -57,7 +57,7 @@ export function printDuration(minutes: number, locale: string): string {
 }
 
 /**
- * "08:05 → 09:40 · 1h 35m". Stored times are UTC-encoded wall clock; UTC
+ * "08:05 → 09:40 · 1h 35m"; "08:05 →" while the case is running. Stored times are UTC-encoded wall clock; UTC
  * getters recover the entered time (the timetable's colToHHMM convention).
  */
 export function printTimeSpan(
@@ -67,15 +67,17 @@ export function printTimeSpan(
   /** The stored instants: the duration comes from them, and an end on a later day says so. */
   instants?: { startedAt?: string | Date | null; endedAt?: string | Date | null; timezone?: string | null } | null,
 ): string | null {
-  if (!startTime || !endTime) return null
-  const start = new Date(startTime), end = new Date(endTime)
+  if (!startTime) return null
+  const hhmm = (date: Date) => `${String(date.getUTCHours()).padStart(2, "0")}:${String(date.getUTCMinutes()).padStart(2, "0")}`
+  const start = new Date(startTime)
+  if (!endTime) return `${hhmm(start)} →`
+  const end = new Date(endTime)
   const startedAt = instants?.startedAt ? new Date(instants.startedAt) : null
   const endedAt = instants?.endedAt ? new Date(instants.endedAt) : null
   const stored = startedAt && endedAt && !Number.isNaN(startedAt.getTime()) && !Number.isNaN(endedAt.getTime())
   const minutes = durationMinutesBetween(stored ? startedAt : start, stored ? endedAt : end) ?? 0
   const offset = stored && isValidTimeZone(instants?.timezone) ? endDayOffsetBetween(startedAt, endedAt, instants.timezone) : null
   const later = endDayOffsetLabel(offset, language(locale))
-  const hhmm = (date: Date) => `${String(date.getUTCHours()).padStart(2, "0")}:${String(date.getUTCMinutes()).padStart(2, "0")}`
   return `${hhmm(start)} → ${hhmm(end)}${later ? ` (${later})` : ""} · ${printDuration(minutes, locale)}`
 }
 

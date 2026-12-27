@@ -18,6 +18,7 @@
 
 ### Fixed
 
+- The record shows when a case began while it is still running, not only once it has ended.
 - **A step left and opened again shows the values it was left with.** It showed those the case was loaded with, and the
   next edit could save them over the newer ones.
 - The preoperative summary shows no risk level while unanswered questions could still change it, like the record.
