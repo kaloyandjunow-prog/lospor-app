@@ -6,6 +6,7 @@ import {
   formatDateKeyLong,
   isValidTimeZone,
   localDateKey,
+  localTimeOf,
 } from "@/lib/intraop-time"
 
 // Dates and durations on the printed record, in the record's language.
@@ -67,7 +68,11 @@ export function printTimeSpan(
   /** The stored instants: the duration comes from them, and an end on a later day says so. */
   instants?: { startedAt?: string | Date | null; endedAt?: string | Date | null; timezone?: string | null } | null,
 ): string | null {
-  if (!startTime) return null
+  if (!startTime) {
+    // A running case may hold only its instant until the end is saved.
+    const began = instants?.startedAt && instants.timezone && !endTime ? localTimeOf(new Date(instants.startedAt), instants.timezone) : null
+    return began ? `${began} →` : null
+  }
   const hhmm = (date: Date) => `${String(date.getUTCHours()).padStart(2, "0")}:${String(date.getUTCMinutes()).padStart(2, "0")}`
   const start = new Date(startTime)
   if (!endTime) return `${hhmm(start)} →`
