@@ -1,5 +1,6 @@
 import { format } from "date-fns"
 import {
+  durationMinutesBetween,
   endDayOffsetBetween,
   endDayOffsetLabel,
   formatDateKeyLong,
@@ -71,7 +72,7 @@ export function printTimeSpan(
   const startedAt = instants?.startedAt ? new Date(instants.startedAt) : null
   const endedAt = instants?.endedAt ? new Date(instants.endedAt) : null
   const stored = startedAt && endedAt && !Number.isNaN(startedAt.getTime()) && !Number.isNaN(endedAt.getTime())
-  const minutes = Math.round(((stored ? endedAt : end).getTime() - (stored ? startedAt : start).getTime()) / 60000)
+  const minutes = durationMinutesBetween(stored ? startedAt : start, stored ? endedAt : end) ?? 0
   const offset = stored && isValidTimeZone(instants?.timezone) ? endDayOffsetBetween(startedAt, endedAt, instants.timezone) : null
   const later = endDayOffsetLabel(offset, language(locale))
   const hhmm = (date: Date) => `${String(date.getUTCHours()).padStart(2, "0")}:${String(date.getUTCMinutes()).padStart(2, "0")}`

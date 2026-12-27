@@ -1907,7 +1907,7 @@
     "drugInfusions": "Инфузии и други (mL)",
       "totalIn": "Прието (mL)",
     "urineOutput": "Диуреза (mL)",
-    "bloodLoss": "Очаквана кръвозагуба (mL)",
+    "bloodLoss": "Приблизителна кръвозагуба (mL)",
     "bloodLossOptionalHint": "По желание — случаят може да бъде завършен и без нея.",
     "complicationsSection": "Интраоперативни усложнения",
     "complicationsSummaryTitle": "Дневник на събитията",

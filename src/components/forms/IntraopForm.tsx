@@ -204,7 +204,7 @@ export function IntraopForm({ defaultValues, defaultTimetable, preop, onSubmit, 
   const calcIbw = ibwResolution.available ? ibwResolution.roundedKg : null
   const calcTbw = preop?.weightKg ?? null
   const { suggestionContext, watchedTechniques: watchedTechniquesForSuggestions } = useIntraopSuggestionContext({ control, preop, readOnly, idealWeightKg: calcIbw, startedAt: chartStartedAt, endedAt: timelineEndedAt, timeZone: timelineZone })
-  const endCase = useTimeSectionEndCase(setValue, getValues)
+  const endCase = useTimeSectionEndCase(setValue, getValues, () => timelineLog)
   useSectionValues("intraop", caseId, (name, value) => setValue(name as keyof IntraopFormFields, value as never))
   const attention = useIntraopAttention({ caseId, log: timelineLog, endedAt: timelineEndedAt, endCaseAt: endCase.request?.at ?? null, timeZone: timelineZone, locale, onEventOps: useApplyEventPatches(setValue, onEventOps), readOnly, vitals: useVitalQuestionContext(preop, readOnly), suggestions: suggestionContext })
 

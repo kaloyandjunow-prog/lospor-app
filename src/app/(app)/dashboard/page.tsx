@@ -11,7 +11,7 @@ import { DashboardFilters } from "@/components/DashboardFilters"
 import { TheatreNurseShifts } from "@/components/TheatreNurseShifts"
 import { OPERATING_THEATRES_OFF, parseOperatingTheatreConfig, type CaseTheatreView } from "@lospor/core/operating-theatres"
 import { getLocale, getTranslations } from "next-intl/server"
-import { isSameCalendarDay, isSameCalendarMonth, calendarMonthKey } from "@lospor/core/dashboard-date-scope"
+import { caseDate, isSameCalendarDay, isSameCalendarMonth, calendarMonthKey } from "@lospor/core/dashboard-date-scope"
 import type React from "react"
 
 type CaseRow = {
@@ -33,6 +33,7 @@ type CaseRow = {
     monthYear: string | null
     durationMinutes: number | null
     endTime: string | null
+    startedAt?: string | null
   } | null
   postop: {
     disposition: string | null
@@ -109,7 +110,7 @@ function isThisMonthCase(c: CaseRow, now: Date) {
     const [y, m] = my.split("-").map(Number)
     return `${y}-${String(m).padStart(2, "0")}` === calendarMonthKey(now)
   }
-  return isSameCalendarMonth(c.createdAt, now)
+  return isSameCalendarMonth(caseDate(c), now)
 }
 
 // Switching scope deliberately drops back to the first page of the new
@@ -201,7 +202,7 @@ export default async function DashboardPage({ searchParams }: { searchParams?: P
   const handoverCount = counts.handovers
   const filteredCases = cases.filter((c: CaseRow) => {
     if (scope === "all") return true
-    if (scope === "today") return isToday(c.createdAt, now)
+    if (scope === "today") return isToday(caseDate(c), now)
     if (scope === "month") return isThisMonthCase(c, now)
     if (scope === "active") return c.status !== "COMPLETE"
     if (scope === "drafts") return c.status === "DRAFT"

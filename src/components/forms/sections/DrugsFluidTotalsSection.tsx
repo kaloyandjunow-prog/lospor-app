@@ -2,8 +2,7 @@
 import { Controller, type Control, type UseFormWatch } from "react-hook-form"
 import { SectionCard } from "@/components/forms/shared/SectionCard"
 import { Label } from "@/components/ui/label"
-import { NumberStepper } from "@/components/NumberStepper"
-import { ValueCheck } from "@/components/ValueCheck"
+import { VolumeStepper } from "@/components/VolumeStepper"
 import type { IntraopFormFields } from "@/components/forms/IntraopForm"
 import type { FluidProductTotal } from "@lospor/core/intraop-totals"
 import type { LiveFluidTotals } from "@/components/forms/intraop-form/useLiveFluidTotals"
@@ -114,7 +113,7 @@ function LegacyDrugsFluidTotalsSection({ t, control, watch, liveDrugTotals, live
           {watch("urinaryCatheter") && (
             <div className="space-y-1 sm:col-span-3">
               <Label>{t("intraop.urineOutput")}</Label>
-              <Controller name="urineMl" control={control} render={({ field }) => <><NumberStepper value={field.value} onChange={field.onChange} min={0} max={20000} step={50} unit="mL" showSlider /><ValueCheck field="urineMl" value={field.value} /></>} />
+              <Controller name="urineMl" control={control} render={({ field }) => <VolumeStepper field="urineMl" value={field.value} onChange={field.onChange} />} />
             </div>
           )}
           <div className="sm:col-span-3"><FluidTotalsEditor rows={liveFluidTotals?.rows ?? []} onSet={onSetFluidTotal} /></div>
@@ -125,11 +124,7 @@ function LegacyDrugsFluidTotalsSection({ t, control, watch, liveDrugTotals, live
                 server: left as undefined it would be dropped from the patch and
                 the previous figure would silently stand. */}
             <Controller name="bloodLossMl" control={control} render={({ field }) => (
-              <><NumberStepper
-                value={field.value}
-                onChange={v => field.onChange(v ?? null)}
-                min={0} max={20000} step={50} unit="mL" showSlider
-              /><ValueCheck field="bloodLossMl" value={field.value} /></>
+              <VolumeStepper field="bloodLossMl" value={field.value} onChange={v => field.onChange(v ?? null)} />
             )} />
           </div>
         </div>

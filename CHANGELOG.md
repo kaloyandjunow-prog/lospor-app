@@ -25,6 +25,16 @@
 - A case summary already on the screen stays there when the connection drops.
 - The handover instructions name a child's own limits for heart and breathing rate, in the form and in the record.
 - Urine output above 5000 mL can be entered, as on the phone.
+- **A child's urine and blood loss** have quick buttons by weight ("2 mL/kg · 20 mL"), smaller steps and a slider that ends
+  at the child's blood volume. A larger number can still be typed.
+- "Приблизителна кръвозагуба" instead of "Очаквана".
+- Indicators name the operations in Bulgarian, and a count of one to four cases is shown as "<5" everywhere.
+- **"Today" goes by the start of anaesthesia**, the dashboard shows the day of each started case, and its search knows
+  everyday names ("сливици").
+- Signing in returns to Indicators, Account and Central delivery, also after an expired session.
+- The title is no longer written twice in the handover list.
+- A fluid started in the minute the case ends is no longer asked about as later than the end, and 12:27 to 12:33 is 6
+  minutes.
 
 ## [10.18.1] - 2026-12-26
 
