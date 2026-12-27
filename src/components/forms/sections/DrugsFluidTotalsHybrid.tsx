@@ -6,13 +6,15 @@ import { ChevronDown, ChevronUp } from "lucide-react"
 import { NumberStepper } from "@/components/NumberStepper"
 import type { IntraopFormFields } from "@/components/forms/IntraopForm"
 import type { DrugsFluidTotalsProps, DrugTotals } from "@/components/forms/sections/DrugsFluidTotalsSection"
+import { FluidTotalsEditor } from "@/components/intraop/FluidTotalsEditor"
 import { SectionCard } from "@/components/forms/shared/SectionCard"
 
 /**
- * Aggregation-first fluid view. The values from the timetable are display-only;
- * the two clinician-measured fields are the only ones with an edit affordance.
+ * Aggregation-first fluid view. The category sums are display-only and follow from
+ * the rows of each fluid, whose total can be entered by hand; urine and blood loss
+ * are the clinician's own measurements.
  */
-export function DrugsFluidTotalsHybrid({ t, control, watch, liveDrugTotals, liveFluidTotals, provisional = false }: DrugsFluidTotalsProps) {
+export function DrugsFluidTotalsHybrid({ t, control, watch, liveDrugTotals, liveFluidTotals, onSetFluidTotal, provisional = false }: DrugsFluidTotalsProps) {
   const [open, setOpen] = useState<"given" | "output" | "losses" | null>(null)
   const [editing, setEditing] = useState<"urine" | "blood" | null>(null)
   const fluidValue = (field: "crystalloidsMl" | "colloidsMl" | "bloodMl" | "infusionsMl") => liveFluidTotals?.[field] ?? watch(field)
@@ -52,6 +54,7 @@ export function DrugsFluidTotalsHybrid({ t, control, watch, liveDrugTotals, live
           [t("intraop.bloodTransfusion"), blood],
           [t("intraop.drugInfusions"), infusions],
         ].map(([label, number]) => <ReadOnlyRow key={String(label)} label={String(label)} value={value(number)} />)}
+        <FluidTotalsEditor rows={liveFluidTotals?.rows ?? []} onSet={onSetFluidTotal} />
         {liveDrugTotals.infusionList.length > 0 && <ReadOnlyDrugList title={`${provisional ? "≈ " : ""}${t("intraop.totals.infusions")}`} rows={liveDrugTotals.infusionList} weightNote={liveDrugTotals.weightNote} />}
         {liveDrugTotals.bolusList.length > 0 && <ReadOnlyDrugList title={`${provisional ? "≈ " : ""}${t("intraop.totals.bolusDrugs")}`} rows={liveDrugTotals.bolusList} />}
       </SummaryGroup>

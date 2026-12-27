@@ -61,6 +61,7 @@ import { preopSectionConfigFor, preopVitalsRequirementFor } from "@lospor/core/p
 import { diagnosisFreeTextRow } from "@/components/forms/diagnosis-free-text"
 import { PreopMedicationsField } from "@/components/forms/PreopMedicationsField"
 import { useSectionValues } from "@/hooks/useSectionValues"
+import { useKeepOnLeave } from "@/hooks/useKeepOnLeave"
 import { PreopCaseSection, PreopDemographicsSection } from "@/components/forms/PreopPatientSections"
 import { PreopQuestionList, type PreopPendingSuggestion, type PreopQuestionAnswer } from "@/components/forms/PreopQuestionList"
 import {
@@ -86,11 +87,13 @@ function numberOrNull(value: unknown): number | null {
 type Icd10SearchItem = { code: string; description: string; descriptionBg?: string }
 
 
-export function PreopForm({ defaultValues, onSubmit, onAutoSave, layoutMode = "scroll", caseId, rejectedFields, preopProfile: profiles, focus, stages }: {
+export function PreopForm({ defaultValues, onSubmit, onLeave, onAutoSave, layoutMode = "scroll", caseId, rejectedFields, preopProfile: profiles, focus, stages }: {
   /** Where the case is, for the case panel (sidebar layout). */
   stages?: CaseStages
   defaultValues?: Partial<PreopData>
   onSubmit: (data: PreopData) => void
+  /** The values as the step is left, for when it is opened again. */
+  onLeave?: (data: PreopData) => void
   onNameChange?: (name: string) => void
   onIdChange?: (id: string) => void
   onAutoSave?: (data: PreopData) => void | Promise<void>
@@ -301,6 +304,7 @@ export function PreopForm({ defaultValues, onSubmit, onAutoSave, layoutMode = "s
     onAutoSave: onAutoSave as unknown as Parameters<typeof usePreopAutosave>[0]["onAutoSave"],
     disabled: pediatricRecordReadOnly,
   })
+  useKeepOnLeave(getValues, onLeave)
   useSectionValues("preop", caseId, (name, value) => setValue(name as keyof PreopData, value as never))
   useLiveSectionPull("preop", { getValues, setValue } as unknown as Parameters<typeof useLiveSectionPull>[1], caseId)
   const airwayUTO = !!watch("airwayUnobtainable")

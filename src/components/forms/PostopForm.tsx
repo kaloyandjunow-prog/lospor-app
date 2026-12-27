@@ -2,6 +2,7 @@
 
 import { usePostopAutosave } from "@/components/forms/postop/usePostopAutosave"
 import { useSectionValues } from "@/hooks/useSectionValues"
+import { useKeepOnLeave } from "@/hooks/useKeepOnLeave"
 import { DispositionButtons } from "@/components/forms/postop/DispositionButtons"
 import { PostopWardWarning } from "@/components/forms/postop/PostopWardWarning"
 import { useLiveSectionPull } from "@/app/(app)/cases/new/useLiveSectionPull"
@@ -82,7 +83,7 @@ export const normaliseHandoverCodes = normalizeHandoverCodes
 /** The patient's age as the preoperative record holds it, for the pain scales. */
 export type PostopPatientAge = { ageValue?: number | null; ageUnit?: PediatricAgeUnit | null; ageYears?: number | null }
 
-export function PostopForm({ onSubmit, onBack, submitting, onAutoSave, defaultValues, rejectedFields, clinicalMode = "ADULT", patientAge, preopSystolic, sectionConfigs, layoutMode = "scroll", focus = null, patient = null, stages, caseId, plannedProcedures = [], procedureUndetermined = false }: {
+export function PostopForm({ onSubmit, onLeave, onBack, submitting, onAutoSave, defaultValues, rejectedFields, clinicalMode = "ADULT", patientAge, preopSystolic, sectionConfigs, layoutMode = "scroll", focus = null, patient = null, stages, caseId, plannedProcedures = [], procedureUndetermined = false }: {
   /** The planned procedures, which the procedure done is filled in with (10.0.0). */
   plannedProcedures?: Tag[]
   /** The planned procedure was not yet known: the procedure done is then required. */
@@ -91,6 +92,8 @@ export function PostopForm({ onSubmit, onBack, submitting, onAutoSave, defaultVa
   patient?: SidebarPatient | null
   stages?: CaseStages; caseId?: string | null
   onSubmit: (data: PostopData) => void
+  /** The values as the step is left, for when it is opened again. */
+  onLeave?: (data: PostopData) => void
   onBack: () => void
   submitting?: boolean
   onAutoSave?: (data: PostopData) => void
@@ -150,6 +153,7 @@ export function PostopForm({ onSubmit, onBack, submitting, onAutoSave, defaultVa
   const { setScore, projected } = usePostopScoreProjection(defaultValues, setValue)
 
   usePostopAutosave({ control, getValues, onAutoSave })
+  useKeepOnLeave(getValues, onLeave)
   useSectionValues("postop", caseId, (name, value) => setValue(name as keyof PostopData, value as never))
   useLiveSectionPull("postop", { getValues, setValue } as unknown as Parameters<typeof useLiveSectionPull>[1], caseId)
 

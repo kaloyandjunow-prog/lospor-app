@@ -4,6 +4,9 @@ import { SectionCard } from "@/components/forms/shared/SectionCard"
 import { Label } from "@/components/ui/label"
 import { NumberStepper } from "@/components/NumberStepper"
 import type { IntraopFormFields } from "@/components/forms/IntraopForm"
+import type { FluidProductTotal } from "@lospor/core/intraop-totals"
+import type { LiveFluidTotals } from "@/components/forms/intraop-form/useLiveFluidTotals"
+import { FluidTotalsEditor } from "@/components/intraop/FluidTotalsEditor"
 import { DrugsFluidTotalsHybrid } from "@/components/forms/sections/DrugsFluidTotalsHybrid"
 
 export type DrugTotals = {
@@ -20,7 +23,9 @@ export type DrugsFluidTotalsProps = {
   control: Control<IntraopFormFields>
   watch: UseFormWatch<IntraopFormFields>
   liveDrugTotals: DrugTotals
-  liveFluidTotals?: Partial<Record<"crystalloidsMl" | "colloidsMl" | "bloodMl" | "infusionsMl", number | null>> | null
+  liveFluidTotals?: LiveFluidTotals | null
+  /** A fluid's total entered by hand; null goes back to the calculated one. Absent while the case is only watched. */
+  onSetFluidTotal?: (row: FluidProductTotal, volumeMl: number | null) => void
   screen?: "smart" | "legacy"
 }
 
@@ -29,7 +34,7 @@ export function DrugsFluidTotalsSection(props: DrugsFluidTotalsProps) {
   return <LegacyDrugsFluidTotalsSection {...props} />
 }
 
-function LegacyDrugsFluidTotalsSection({ t, control, watch, liveDrugTotals, liveFluidTotals, provisional = false }: DrugsFluidTotalsProps) {
+function LegacyDrugsFluidTotalsSection({ t, control, watch, liveDrugTotals, liveFluidTotals, onSetFluidTotal, provisional = false }: DrugsFluidTotalsProps) {
   const fluidValue = (field: "crystalloidsMl" | "colloidsMl" | "bloodMl" | "infusionsMl") => liveFluidTotals?.[field] ?? watch(field)
   return (
     <SectionCard title={t("intraop.fluidsSection")} collapsible defaultCollapsed
@@ -111,6 +116,7 @@ function LegacyDrugsFluidTotalsSection({ t, control, watch, liveDrugTotals, live
               <Controller name="urineMl" control={control} render={({ field }) => <NumberStepper value={field.value} onChange={field.onChange} min={0} max={5000} step={50} unit="mL" showSlider />} />
             </div>
           )}
+          <div className="sm:col-span-3"><FluidTotalsEditor rows={liveFluidTotals?.rows ?? []} onSet={onSetFluidTotal} /></div>
           <div className="space-y-1 sm:col-span-3">
             <Label>{t("intraop.bloodLoss")}</Label>
             {/* Optional, and never a finalisation gate. onChange coalesces the

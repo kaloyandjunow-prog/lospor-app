@@ -1,5 +1,27 @@
 # Changelog - LOSPOR Web App
 
+## [Unreleased]
+
+### Added
+
+- **Bolus** beside Bag and Rate when adding a fluid, with quick volumes (a child's by weight). Boluses have their own row
+  on the chart and can be moved, changed and deleted.
+- **Total given (by hand)**: one row for each fluid, in Fluids and at the end of the case, with the calculated amount
+  beside it and a way back to it.
+- **Open screens keep up by themselves.** The preop, intraop and postop forms, the summaries and the dashboard take in
+  what changes on another device, without a reload and never over something being typed.
+- The printed record also shows preoperative vitals, arrhythmia, premedication, notes for the team, the Cormack-Lehane
+  grade seen at intubation, the upper lip bite test, smoking and teeth.
+
+### Fixed
+
+- **A step left and opened again shows the values it was left with.** It showed those the case was loaded with, and the
+  next edit could save them over the newer ones.
+- The preoperative summary shows no risk level while unanswered questions could still change it, like the record.
+- A newborn's age is shown in days, and an age entered in months in months.
+- A total typed at the end of the case and not confirmed with Done is recorded.
+- A case summary already on the screen stays there when the connection drops.
+
 ## [10.18.1] - 2026-12-26
 
 Released with Core 10.18.1, API 10.18.1 and PWA 10.18.1.

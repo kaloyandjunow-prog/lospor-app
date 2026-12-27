@@ -1904,7 +1904,7 @@
     "crystalloids": "Кристалоиди (mL)",
     "colloids": "Колоиди (mL)",
     "bloodTransfusion": "Кръвни продукти - трансфузия (mL)",
-    "drugInfusions": "Инфузии на медикаменти (mL)",
+    "drugInfusions": "Инфузии и други (mL)",
       "totalIn": "Прието (mL)",
     "urineOutput": "Диуреза (mL)",
     "bloodLoss": "Очаквана кръвозагуба (mL)",

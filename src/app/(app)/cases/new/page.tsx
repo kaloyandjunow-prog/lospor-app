@@ -50,6 +50,9 @@ import { usePendingCloseCountdown } from "@/hooks/usePendingCloseCountdown"
 import { submitCaseForReview, submitForReviewMessage, refetchAwaitingReviewAt } from "@/lib/submit-case-for-review"
 import { useCaseEventLog } from "./useCaseEventLog"
 import { useStepUrlSync } from "./useStepUrlSync"
+import { useCaseVersionWatch } from "@/lib/case-version-watch"
+import { LiveCaseUpdater } from "@/components/LiveCaseUpdater"
+import { useLivePreopSummary } from "./useLivePreopSummary"
 import { intraopAutosaveValues } from "@/lib/intraop-submit"
 import { StepProgress } from "./StepProgress"
 import { CaseTitle } from "./CaseIdentityNote"
@@ -129,6 +132,9 @@ export default function NewCasePage() {
     step < 3  // only lock during editing steps, not the summary step
   )
   const [autoEnded, setAutoEnded] = useState(false)
+  // The open step takes in what changes on another device: each form listens for this look at the case.
+  useCaseVersionWatch(step < 3 ? caseId : null)
+  useLivePreopSummary(caseId, step === 1 || step === 2, setPreopData)
 
   // The app-wide flusher lives in OutboxBadge (header). Here we only listen:
   // when the tray drains to zero while the pill shows "queued", flip to "saved".
@@ -629,7 +635,7 @@ export default function NewCasePage() {
           <PreopForm focus={searchParams.get("focus")}
             rejectedFields={visiblePreopRejections}
             defaultValues={preopData ?? undefined}
-            onSubmit={handlePreopSubmit}
+            onSubmit={handlePreopSubmit} onLeave={setPreopData}
             onNameChange={setPatientName}
             onIdChange={setPatientId}
             onAutoSave={data => handleAutoSave("preop", data)}
@@ -645,7 +651,7 @@ export default function NewCasePage() {
             defaultTimetable={timetableDefault ?? undefined}
             preop={preopData ? preopSummaryForIntraop(preopData) : null}
             caseStarted={!!(intraopData?.startTime)}
-            onSubmit={handleIntraopSubmit}
+            onSubmit={handleIntraopSubmit} onLeave={setIntraopData}
             onBack={() => setStep(0)}
             onAutoSave={data => handleAutoSave("intraop", intraopAutosaveValues(data) as IntraopData)}
             onPostopContinued={items => setContinuedPostopItems(items)}
@@ -674,7 +680,7 @@ export default function NewCasePage() {
             layoutMode={postopLayout}
             stages={caseStages}
             patient={sidebarPatientOf(preopData ? preopSummaryForIntraop(preopData) : null, locale)}
-            onSubmit={handlePostopSubmit}
+            onSubmit={handlePostopSubmit} onLeave={setPostopData}
             onBack={() => setStep(1)}
             submitting={submitting}
             onAutoSave={data => handleAutoSave("postop", data)}
@@ -693,6 +699,7 @@ export default function NewCasePage() {
 
           {/* Case summary - patient name dialog is inside CaseSummary */}
           <div data-tour="summary-print" className="no-print absolute opacity-0 pointer-events-none" aria-hidden />
+          <LiveCaseUpdater caseId={caseId} />
           <CaseSummary caseId={caseId} />
 
           {/* Navigation - hidden on print */}
