@@ -81,6 +81,7 @@ const COPY = {
       estimatedTotal: "Estimated total:",
       gasSettings: "Gas settings",
       incomplete: "Choose an action for every item.",
+      totalInvalid: "The total given must be between 0 and 50,000 mL.",
       confirm: "Confirm End Case",
     },
     eventPicker: {
@@ -283,6 +284,7 @@ const COPY = {
       estimatedTotal: "Очаквано общо количество:",
       gasSettings: "Настройки на газовете",
       incomplete: "Изберете действие за всеки елемент.",
+      totalInvalid: "Общо влятото трябва да е между 0 и 50 000 mL.",
       confirm: "Потвърди приключването",
     },
     eventPicker: {

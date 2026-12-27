@@ -12,6 +12,7 @@ import { SectionCard } from "@/components/forms/shared/SectionCard"
 import { useScrollToReadiness } from "@/lib/readiness-focus"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useTranslations, useLocale } from "next-intl"
+import { toast } from "sonner"
 import { Label } from "@/components/ui/label"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -256,7 +257,7 @@ export function PostopForm({ onSubmit, onLeave, onBack, submitting, onAutoSave, 
     : null
 
   return (
-    <form onSubmit={event => { setAttempted(true); void handleSubmit(onSubmit)(event) }} className={sidebar ? "space-y-6 lg:grid lg:grid-cols-[minmax(0,1fr)_16rem] lg:gap-x-6" : "space-y-6"}>
+    <form onSubmit={event => { setAttempted(true); void handleSubmit(onSubmit, () => { toast.error(t("case.valueOutOfRange")) })(event) }} className={sidebar ? "space-y-6 lg:grid lg:grid-cols-[minmax(0,1fr)_16rem] lg:gap-x-6" : "space-y-6"}>
       {sidebar ? (
         <CaseSidebar
           stages={stages ?? { current: 2 }}

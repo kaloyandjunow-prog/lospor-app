@@ -11,6 +11,7 @@ import { useFieldErrorClearing } from "@/components/forms/use-field-error-cleari
 import { useForm, Controller, type Resolver } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useTranslations, useLocale } from "next-intl"
+import { reviewPreopSuggestion } from "@/lib/review-preop-suggestion"
 import { Label } from "@/components/ui/label"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
@@ -195,10 +196,8 @@ export function PreopForm({ defaultValues, onSubmit, onLeave, onAutoSave, layout
   const reviewSuggestion = async (suggestionId: string, status: "ACCEPTED" | "REJECTED") => {
     if (!caseId) return
     const suggestion = pendingSuggestions.find(item => item.id === suggestionId)
-    const response = await fetch(`/api/cases/${encodeURIComponent(caseId)}/preop-suggestions/${encodeURIComponent(suggestionId)}`, {
-      method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status }),
-    }).catch(() => null)
-    if (response?.ok && status === "ACCEPTED" && suggestion?.proposedState && suggestion.proposedState !== "NOT_ASKED") {
+    const saved = await reviewPreopSuggestion(caseId, suggestionId, status, t("preop.suggestionFailed"))
+    if (saved && status === "ACCEPTED" && suggestion?.proposedState && suggestion.proposedState !== "NOT_ASKED") {
       answerQuestion(suggestion.stableKey, { stableKey: suggestion.stableKey, state: suggestion.proposedState, optionKey: suggestion.proposedState === "YES" || suggestion.proposedState === "NO" ? suggestion.proposedState : null })
     }
     await loadSuggestions()

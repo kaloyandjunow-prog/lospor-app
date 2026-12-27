@@ -108,7 +108,7 @@ export default function NewCasePage() {
     try {
       const mine = rejectionsForSection(readRejectedFields(body), section)
       setRejections(prev => {
-        const next = rejectionMessages(mine, t("case.notSaved"))
+        const next = rejectionMessages(mine, t("case.notSaved"), { mustBe: t("case.mustBe"), notAccepted: t("case.valueNotAccepted") })
         if (next.size === 0 && !prev[section]) return prev   // nothing to change
         return { ...prev, [section]: next }
       })
@@ -364,9 +364,10 @@ export default function NewCasePage() {
           onError?.(message)
           return "blocked" as const
         }
+        // The same field changed on another screen: nothing was stored, and the dialog asks which value stays.
+        if (outcome.result === "conflict") return showToast ? (toast.error(t("case.saveConflict")), "blocked" as const) : "queued" as const
         if (outcome.result === "queued" || outcome.result === "failed") {
-          // A 4xx is the server saying no, not the network being away; "saved
-          // locally, will sync" would promise a sync that waiting cannot bring.
+          // A 4xx is the server saying no, not the network being away: waiting cannot bring the sync.
           if (isServerRefusal(outcome.failure)) throw new Error(t("case.saveRefused"))
           if (showToast) toast.info(t("case.savedOffline"))
           return "queued" as const
@@ -475,8 +476,8 @@ export default function NewCasePage() {
       // Why this starts the countdown, and why a refusal keeps the clinician
       // here (a case finalised elsewhere opens instead): submit-case-for-review.ts.
       const submitted = await submitCaseForReview(caseIdRef.current)
-      if (!submitted.ok && submitted.reason === "finalised") return void (toast.info(t(submitForReviewMessage(submitted))), router.push(`/cases/${caseIdRef.current}`))
-      if (!submitted.ok) return void toast.error(t(submitForReviewMessage(submitted)))
+      if (!submitted.ok && submitted.reason === "finalised") return void (toast.info(submitForReviewMessage(submitted, t, locale)), router.push(`/cases/${caseIdRef.current}`))
+      if (!submitted.ok) return void toast.error(submitForReviewMessage(submitted, t, locale))
       setAwaitingReviewAt(submitted.awaitingReviewAt)
       setStep(3); window.scrollTo(0, 0)
     } catch {

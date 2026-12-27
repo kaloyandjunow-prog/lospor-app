@@ -266,7 +266,8 @@ export function EndCaseModal({ agents, infusions, fluids, fluidTotalsAt, gasSett
 
         <FluidTotalsEditor rows={fluidRows} onDraft={setOpenTotal} onSet={(row, volumeMl) => setTotalDrafts(current => ({ ...current, [row.key]: volumeMl }))} />
         {afterEnd.length > 0 && <IntraopAttentionPanel entries={afterEnd} onAnswer={onResolveAfterEnd} endCase />}
-        {!runningSettled && anythingRuns && (
+        {openInvalid && <p role="alert" data-testid="end-case-total-invalid" className="pt-3 text-right text-xs text-red-600 dark:text-red-400">{copy.endCase.totalInvalid}</p>}
+        {(!allDecisionsMade || afterEnd.length > 0) && anythingRuns && (
           <p className="pt-3 text-right text-xs text-amber-600 dark:text-amber-400">
             {copy.endCase.incomplete}
           </p>

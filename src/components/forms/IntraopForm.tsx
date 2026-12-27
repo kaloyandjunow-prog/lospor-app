@@ -1,5 +1,6 @@
 "use client"
 
+import { toast } from "sonner"
 import { useWatchedMonitoring } from "@/components/forms/useWatchedMonitoring"
 import { removeAirwayEntryWithUndo } from "@/components/forms/airway-entry-removal"
 import { useSectionValues } from "@/hooks/useSectionValues"
@@ -480,7 +481,7 @@ export function IntraopForm({ defaultValues, defaultTimetable, preop, onSubmit, 
 
   return (
     <EventSelectorContext.Provider value={eventSelector}>
-    <form onSubmit={handleSubmit(handleSubmitWithTimetable)} className="flex flex-col gap-0">
+    <form onSubmit={handleSubmit(handleSubmitWithTimetable, () => { toast.error(t("case.valueOutOfRange")) })} className="flex flex-col gap-0">
       {nibpOffPrompt && <ConfirmDialog title={t("intraop.monitoringSmart.nibpOffTitle")} cancelLabel={t("intraop.monitoringSmart.nibpOffKeep")} confirmLabel={t("intraop.monitoringSmart.nibpOffYes")}
         onCancel={() => setNibpOffPrompt(null)} onConfirm={() => { setMonitoringFields(withoutNibp(nibpOffPrompt)); setNibpOffPrompt(null) }} />}
 

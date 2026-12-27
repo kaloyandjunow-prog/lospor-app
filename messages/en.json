@@ -596,6 +596,7 @@
     "draftQueued": "Saved locally — waiting for connection",
     "draftBlocked": "Not saved — edit the highlighted field",
     "savedOffline": "No connection — saved locally, will sync automatically",
+    "timelineEditRefused": "The server did not accept the change, and it was undone. Check whether the case was closed or cancelled in the meantime.",
     "timelineEditFailed": "Could not save the timeline change — check your connection and try again. The change was reverted.",
     "autoSaveFailed": "Auto-save failed",
     "loadingDraft": "Loading draft…",
@@ -832,6 +833,10 @@
       "summary": "Summary"
     },
     "notSaved": "Not saved",
+    "mustBe": "must be",
+    "valueNotAccepted": "value not accepted",
+    "saveConflict": "Not saved: the same was changed on another screen. Choose which value stays, then continue again.",
+    "valueOutOfRange": "Not saved: a value is outside the accepted range, or the systolic is not above the diastolic.",
     "piiLikelyName": "{field} may contain a person's name. Remove identifying information to save.",
     "piiEgn": "{field} may contain a Bulgarian personal ID number. Remove it to save.",
     "piiLongNumber": "{field} may contain a long identifying number. Remove it to save.",
@@ -839,6 +844,7 @@
     "piiEmail": "{field} may contain an email address. Remove it to save.",
     "piiGeneric": "{field} contains identifying information and was not saved.",
     "submitForReviewBlocked": "This case is not complete enough to close yet. Check the preoperative, intraoperative and postoperative records, then submit again.",
+    "submitForReviewBlockedList": "This case cannot be closed yet. Still needed: {items}",
     "submitForReviewUnreachable": "The case could not be submitted for review. It is still in progress — try again when you are back online.",
     "submitForReviewFinalised": "This case has already been finalised.",
     "blockedPreopAnswer": "This answer does not fit the hospital’s preoperative form. Change it to save.",
@@ -1511,6 +1517,7 @@
     },
     "notApplicable": "N/A",
     "suggestionFromRecord": "From the record: {answer}?",
+    "suggestionFailed": "The answer was not saved. Check the connection and try again.",
     "suggestionAccept": "Accept",
     "suggestionReject": "Reject",
     "scoreUnavailable": "Not available: a question this score needs is switched off for this hospital.",
@@ -1944,6 +1951,7 @@
       "startDate": "Start date",
       "endDate": "End date",
       "longerThanDay": "Longer than 24 hours: check the end date",
+      "endAfterStart": "The end must be after the start.",
       "endCorrectionTitle": "Why is the end being changed?",
       "endCorrectionCancel": "Keep the saved end"
     },
@@ -2211,6 +2219,8 @@
         "failed_device": "Device failed",
         "unplanned_extubation": "Unplanned extubation"
       },
+      "needs": "Choose a reason and the new device.",
+      "needsReason": "Choose the reason for the change.",
       "history": "Devices used"
     },
     "jet": {

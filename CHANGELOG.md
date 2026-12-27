@@ -18,6 +18,11 @@
 
 ### Fixed
 
+- **A stop always says why.** "Continue" after postop lists what is missing, or the server's own reason, instead of "try again
+  when online"; a value out of range, an end at or before the start, a missing reason for a new airway device and an
+  impossible fluid total are named beside the button.
+- **A form no longer moves on as saved when the same field was changed on another screen.** It asks which value stays.
+- "Неизмеримо" instead of "Неизмерено", as on the phone.
 - The record shows when a case began while it is still running, not only once it has ended.
 - **A step left and opened again shows the values it was left with.** It showed those the case was loaded with, and the
   next edit could save them over the newer ones.
