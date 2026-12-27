@@ -8,6 +8,8 @@ import { cancellationReasonLabel } from "@lospor/core/case-cancellation"
 import { rcriHistory } from "@lospor/core/risk"
 import { recordAge, recordDiagnoses, recordPreopVitals, recordRiskScores, recordRiskText } from "@lospor/core/record-facts"
 import { aldreteBand, handoverGroups, stewardBand } from "@lospor/core/postop"
+import { handoverItemText } from "@lospor/core/handover-limits"
+import { preopAgeDays } from "@lospor/core/vital-questions"
 import { calculateDrugTotals } from "@lospor/core/intraop-summary"
 import { formatInfusionTotal, manualFluidTotalsText } from "@lospor/core/intraop-totals"
 import { resolveIdealBodyWeight } from "@lospor/core/ideal-body-weight"
@@ -89,7 +91,7 @@ export function RecordSheets({ data, locale }: { data: CaseDetail; locale: strin
   const recoveryTotal = steward ? o?.stewardTotal : o?.aldreteTotal
   const band = recoveryTotal != null ? (steward ? stewardBand(recoveryTotal) : aldreteBand(recoveryTotal)) : null
   const bandStyle = band === "ready" ? "bg-green-100 text-green-800 border-green-300" : band === "observe" ? "bg-amber-100 text-amber-800 border-amber-300" : band === "not_ready" ? "bg-red-100 text-red-800 border-red-300" : "bg-white text-slate-500 border-slate-200"
-  const handoverLookup = Object.fromEntries(handoverGroups(locale === "bg" ? "bg" : "en").flatMap(g => g.items.map(item => [item.code, item.label])))
+  const handoverLookup = Object.fromEntries(handoverGroups(locale === "bg" ? "bg" : "en").flatMap(g => g.items.map(item => [item.code, handoverItemText(item.code, item.label, preopAgeDays(p), locale)])))
   const handoverItems: string[] = Array.isArray(o?.handoverItems) ? o.handoverItems : []
   const vitalGroups = model.vitals.length > 72 ? 4 : 3
   const drugName = (name: string) => displayClinicalCode("option:INTRAOP_DRUG", name, locale, { label: name })

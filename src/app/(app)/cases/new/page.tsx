@@ -20,6 +20,7 @@ import type { CaseDetail, CaseDetailPreop, CaseDetailIntraop, CaseDetailPostop }
 import { PostopForm, type PostopData } from "@/components/forms/PostopForm"
 import { CheckCircle2, UserRound } from "lucide-react"
 import { CaseMeta } from "@/components/CaseMeta"
+import { ValueCheckProvider } from "@/components/ValueCheck"
 import {
   dbPreopToForm,
   dbPostopToForm,
@@ -624,7 +625,7 @@ export default function NewCasePage() {
         </div>
       )}
 
-      <fieldset disabled={isWatching} style={{ border: "none", padding: 0, margin: 0, minWidth: 0 }}>
+      <ValueCheckProvider preop={preopData}><fieldset disabled={isWatching} style={{ border: "none", padding: 0, margin: 0, minWidth: 0 }}>
         {loading && (
           <div className="flex items-center justify-center py-20 text-slate-400">
             <span className="animate-pulse">{t("case.loadingDraft")}</span>
@@ -687,15 +688,13 @@ export default function NewCasePage() {
             initialComplicationsText={continuedPostopItems.length > 0 ? `Continued postoperatively: ${continuedPostopItems.join(", ")}` : undefined}
           />
         )}
-      </fieldset>
+      </fieldset></ValueCheckProvider>
 
       {/* Step 3: Case summary / protocol preview */}
       {step === 3 && caseId && (
         <div className="space-y-4">
           {/* Graceful close countdown banner - hidden once finalized */}
           {closeSecsLeft !== null && <PendingCloseBanner seconds={closeSecsLeft} onEdit={setStep} onClose={finaliseCase} />}
-          {/*
-          */}
 
           {/* Case summary - patient name dialog is inside CaseSummary */}
           <div data-tour="summary-print" className="no-print absolute opacity-0 pointer-events-none" aria-hidden />

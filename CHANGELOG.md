@@ -12,6 +12,8 @@
   what changes on another device, without a reload and never over something being typed.
 - The printed record also shows preoperative vitals, arrhythmia, premedication, notes for the team, the Cormack-Lehane
   grade seen at intubation, the upper lip bite test, smoking and teeth.
+- **"Are you sure?" under an unusual value**, by the patient's age: height, weight, vital signs, labs, tube size, a single
+  bolus or bag, urine and blood loss, and a diastolic pressure that is not below the systolic. It never stops saving.
 
 ### Fixed
 
@@ -21,6 +23,8 @@
 - A newborn's age is shown in days, and an age entered in months in months.
 - A total typed at the end of the case and not confirmed with Done is recorded.
 - A case summary already on the screen stays there when the connection drops.
+- The handover instructions name a child's own limits for heart and breathing rate, in the form and in the record.
+- Urine output above 5000 mL can be entered, as on the phone.
 
 ## [10.18.1] - 2026-12-26
 

@@ -1862,6 +1862,7 @@ export function IntraopTimetable({
           const stored = data.vitals[vitalsPopup.col]?.[vitalsPopup.key]
           return stored == null ? stored : vitalToDisplay(vitalsPopup.key, stored)
         })()}
+        reading={data.vitals[vitalsPopup.col]}
         inputDraft={vitalDrafts[`${vitalsPopup.col}-${vitalsPopup.key}`]}
         fallbackValue={vitalsPopup.defaultVal}
         min={vitalsPopup.min}

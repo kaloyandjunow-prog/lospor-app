@@ -27,6 +27,7 @@ import { localTimeOf } from "@lospor/core/intraop-time"
 import { clockTimeFromHhmm, instantWithinCase } from "@lospor/core/time-entry"
 import { CaseTimeWheel } from "@/components/time/CaseTimeWheel"
 import { DepthWheel } from "@/components/time/DepthWheel"
+import { TubeSizeCheck } from "@/components/ValueCheck"
 import { clinicalRecordId } from "@lospor/core/clinical-record-id"
 
 /**
@@ -182,6 +183,7 @@ export function AirwaySmartPanel({
               </button>
             ))}
           </div>
+          {ask.field === "oralTubeSize" || ask.field === "nasalTubeSize" ? <TubeSizeCheck device={request.device} size={details[ask.field]} patient={patient} /> : null}
         </div>
       ))}
 

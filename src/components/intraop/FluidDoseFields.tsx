@@ -1,6 +1,7 @@
 "use client"
 
 import { DoseSelector } from "@/components/intraop/DoseSelector"
+import { useValueCheck } from "@/components/ValueCheck"
 import { fluidBolusSlider, fluidBolusVolumes, type FluidSheetMode } from "@lospor/core/intraop-fluids"
 import { resolveFluidSelectorDefaults } from "@/lib/fluid-entry-ui"
 import type { createDoseSurfaces } from "./dose-surfaces"
@@ -60,6 +61,9 @@ export function FluidDoseFields({
     ? fluidBolusVolumes({ name: fp.name, category, concentration: fp.concentration, clinicalMode, weightKg: tbw })
     : []
   const bolusSlider = fluidBolusSlider({ clinicalMode, weightKg: tbw })
+  // One fluid at a time: a bolus or a bag. A rate runs on, and its total is not known here.
+  const volume = isBolus ? fp.fluidBolus : fluidEntryMode === "VOLUME" && fp.unit === "mL" ? fp.dose : null
+  const volumeCheck = useValueCheck("fluidMl", volume ? Number(volume) : null)
   return (
     <div className="space-y-2">
       {(
@@ -139,6 +143,7 @@ export function FluidDoseFields({
         max={isBolus ? bolusSlider.max : fluidEntryMode === "VOLUME" ? fp.fluidBagMax ?? 2000 : fp.fluidRateMax ?? 200}
         step={isBolus ? bolusSlider.step : fluidEntryMode === "VOLUME" ? fp.fluidBagStep ?? 50 : fp.fluidRateStep ?? 1}
         unitSuffix={isBolus ? "mL" : fluidEntryMode === "VOLUME" ? fp.unit : "mL/h"}
+        notice={volumeCheck}
         extraHint={fluidEntryMode === "RATE" ? fp.fluidRateHint : undefined}
         routes={fp.routes}
         route={fp.route}

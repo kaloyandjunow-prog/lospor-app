@@ -26,6 +26,7 @@ import { ClinicalYesNo } from "@/components/ClinicalYesNo"
 import { AirwayFeatures } from "@/components/forms/sections/AirwayFeatures"
 import { TagInput, type Tag } from "@/components/TagInput"
 import { NumberStepper } from "@/components/NumberStepper"
+import { PreopPressureCheck, PreopValueChecks, ValueCheck } from "@/components/ValueCheck"
 import { ConvertedStepper } from "@/components/ConvertedStepper"
 import { AiConsentSection, anyClinicalAiEnabled } from "@/components/forms/sections/AiConsentSection"
 import { useOptionLibrary, useRange } from "@/hooks/useOptionLibrary"
@@ -463,7 +464,7 @@ export function PreopForm({ defaultValues, onSubmit, onLeave, onAutoSave, layout
   } : null
 
   return (
-    <form
+    <PreopValueChecks control={control}><form
       onSubmit={pediatricRecordReadOnly
         ? event => event.preventDefault()
         : handleSubmit(handleValidatedSubmit, handleInvalidSubmit)}
@@ -612,6 +613,7 @@ export function PreopForm({ defaultValues, onSubmit, onLeave, onAutoSave, layout
             }
             {fieldErrors.has("bp") && !vitalsUTO.has("bp") && <p className="text-red-500 text-xs">{t("common.required")}</p>}
             <RejectionNote msg={rejectionOf("bpSystolic") ?? rejectionOf("bpDiastolic")} />
+            <PreopPressureCheck control={control} />
           </div>
 
           {([
@@ -650,7 +652,7 @@ export function PreopForm({ defaultValues, onSubmit, onLeave, onAutoSave, layout
                           <ConvertedStepper measurement={v.measurement} canonicalValue={field.value} onCanonicalChange={field.onChange} canonicalMin={v.min} canonicalMax={v.max} canonicalStep={v.step} showSlider={v.slider} />
                         ) : (
                           <NumberStepper value={field.value} onChange={field.onChange} min={v.min} max={v.max} step={v.step} unit={v.unit} showSlider={v.slider} />
-                        )}
+                        )}<ValueCheck field={v.id} value={field.value} />
                       </div>
                     )} />
                     {fieldErrors.has(v.id) && <p className="text-red-500 text-xs">{t("common.required")}</p>}
@@ -911,6 +913,6 @@ export function PreopForm({ defaultValues, onSubmit, onLeave, onAutoSave, layout
           <span className="leading-tight">{t("preop.continueIntraop")}</span> <ChevronRight className="h-4 w-4 shrink-0" />
         </Button>
       </div>
-    </form>
+    </form></PreopValueChecks>
   )
 }

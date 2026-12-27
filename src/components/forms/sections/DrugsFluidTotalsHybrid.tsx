@@ -4,6 +4,7 @@ import { useState } from "react"
 import { Controller, type Control } from "react-hook-form"
 import { ChevronDown, ChevronUp } from "lucide-react"
 import { NumberStepper } from "@/components/NumberStepper"
+import { ValueCheck } from "@/components/ValueCheck"
 import type { IntraopFormFields } from "@/components/forms/IntraopForm"
 import type { DrugsFluidTotalsProps, DrugTotals } from "@/components/forms/sections/DrugsFluidTotalsSection"
 import { FluidTotalsEditor } from "@/components/intraop/FluidTotalsEditor"
@@ -112,5 +113,5 @@ function EditableRow({ testId, label, value, editLabel, onClick }: { testId: str
 }
 
 function MeasurementEditor({ testId, label, name, control, onDone, doneLabel, bloodLoss = false }: { testId: string; label: string; name: "urineMl" | "bloodLossMl"; control: Control<IntraopFormFields>; onDone: () => void; doneLabel: string; bloodLoss?: boolean }) {
-  return <div data-testid={testId}><p className="text-sm font-semibold text-slate-700 dark:text-slate-200 mb-2">{label}</p><Controller name={name} control={control} render={({ field }) => <NumberStepper value={field.value} onChange={value => field.onChange(bloodLoss ? value ?? null : value)} min={0} max={bloodLoss ? 20000 : 5000} step={50} unit="mL" showSlider />} /><button type="button" data-testid={`${testId}-done`} onClick={onDone} className="mt-2 min-h-9 px-3 rounded-md bg-cyan-900 text-xs font-bold text-cyan-50">{doneLabel}</button></div>
+  return <div data-testid={testId}><p className="text-sm font-semibold text-slate-700 dark:text-slate-200 mb-2">{label}</p><Controller name={name} control={control} render={({ field }) => <><NumberStepper value={field.value} onChange={value => field.onChange(bloodLoss ? value ?? null : value)} min={0} max={20000} step={50} unit="mL" showSlider /><ValueCheck field={name} value={field.value} /></>} /><button type="button" data-testid={`${testId}-done`} onClick={onDone} className="mt-2 min-h-9 px-3 rounded-md bg-cyan-900 text-xs font-bold text-cyan-50">{doneLabel}</button></div>
 }

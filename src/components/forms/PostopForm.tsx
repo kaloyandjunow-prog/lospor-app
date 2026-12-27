@@ -20,6 +20,8 @@ import { ChevronLeft, Save } from "lucide-react"
 import { ClinicalYesNo } from "@/components/ClinicalYesNo"
 import { useOptionLibrary, useRange } from "@/hooks/useOptionLibrary"
 import { displayOption } from "@/lib/clinical-display"
+import { handoverItemText } from "@lospor/core/handover-limits"
+import { preopAgeDays } from "@lospor/core/vital-questions"
 import type { PreopLayout } from "@/lib/preop-layout"
 import {
   aldreteBand,
@@ -128,7 +130,7 @@ export function PostopForm({ onSubmit, onLeave, onBack, submitting, onAutoSave, 
       group: displayOption("HANDOVER_ITEM", group, locale),
       items: handoverOptions.filter(o => o.parentId === group.id).map(item => ({
         code: item.value,
-        label: displayOption("HANDOVER_ITEM", item, locale),
+        label: handoverItemText(item.value, displayOption("HANDOVER_ITEM", item, locale), preopAgeDays(patientAge), locale),
       })),
     }))
   const recoveryBpSystolicRange  = useRange("BP_SYSTOLIC_RANGE")
