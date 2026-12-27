@@ -4,6 +4,7 @@
 
 ### Added
 
+- The notes of the children's infusions are in Bulgarian on a Bulgarian screen.
 - **Bolus** beside Bag and Rate when adding a fluid, with quick volumes (a child's by weight). Boluses have their own row
   on the chart and can be moved, changed and deleted.
 - **Total given (by hand)**: one row for each fluid, in Fluids and at the end of the case, with the calculated amount
