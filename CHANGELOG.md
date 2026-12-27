@@ -1,6 +1,8 @@
 # Changelog - LOSPOR Web App
 
-## [Unreleased]
+## [10.19.0] - 2026-12-28
+
+Released with Core 10.19.0, API 10.19.0 and PWA 10.19.0.
 
 ### Added
 
