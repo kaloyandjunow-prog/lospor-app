@@ -1,5 +1,13 @@
 # Changelog - LOSPOR Web App
 
+## [Unreleased]
+
+### Fixed
+
+- **Entries made on another device appear while a cell of the vital-signs table is only selected**, with nothing typed in it.
+  They were held back until the cell was left. Escape now leaves such a cell.
+- The event log gives the CVP in the unit chosen in the settings.
+
 ## [10.19.2] - 2026-12-28
 
 Released with Core 10.19.2, API 10.19.2 and PWA 10.19.2.
