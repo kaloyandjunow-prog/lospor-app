@@ -1,5 +1,6 @@
 "use client"
 
+import { softBreaks } from "./fit-label"
 import { useLocale } from "next-intl"
 import { amountWithStrength, mixtureParts } from "@lospor/core/entry-detail"
 import { useRef } from "react"
@@ -221,8 +222,8 @@ export function DrugLane({
                 >
                   <SaveMark eventIds={[drug.eventId]} />
                   <span className={`text-xs font-semibold leading-tight min-w-0 flex-1 ${chip ? "" : "text-violet-800 dark:text-violet-300"}`}>
-                    {/* The name on up to three lines; the dose is read at a glance, never cut, and wraps inside its own cell (10.19.2). */}
-                    <span className="line-clamp-3 break-words hyphens-auto">{displayDrugName(drug.name)}</span>
+                    {/* The name on up to four lines; the dose is read at a glance, never cut, and wraps inside its own cell (10.19.2). */}
+                    <span className="line-clamp-4 break-words hyphens-manual">{softBreaks(displayDrugName(drug.name))}</span>
                     {drug.dose && <span className="block font-normal font-mono text-xs tracking-tighter opacity-90">{amountWithStrength(`${drug.dose} ${drug.unit}`, drug.unit, drug.concentration)}</span>}
                   </span>
                 </div>

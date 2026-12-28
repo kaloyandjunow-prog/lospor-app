@@ -39,9 +39,17 @@ export function EventLogTable({ rows, labels }: { rows: RecordLogRow[]; labels: 
   )
 }
 
-export function VitalsTable({ model, labels, columns, bp, hr, ageDays }: { model: RecordTimetable; labels: RecordLabelSet; columns: number; bp: string; hr: string; /** For what counts as a low pressure. */ ageDays: number | null }) {
+/** The tables side by side that fit the sheet's 740 px (10.19.2): with IBP, BIS, TOF and CVP three printed over one another. */
+export function vitalTablesAcross(wanted: number, optional: readonly { key: string }[]): number {
+  if (optional.length === 0) return wanted
+  const width = 206 + optional.reduce((sum, { key }) => sum + (key === "ibp" ? 66 : 30), 0)
+  return Math.min(wanted, Math.max(1, Math.floor(756 / width)))
+}
+
+export function VitalsTable({ model, labels, columns: wanted, bp, hr, ageDays }: { model: RecordTimetable; labels: RecordLabelSet; columns: number; bp: string; hr: string; /** For what counts as a low pressure. */ ageDays: number | null }) {
   const rows = model.vitals
   const optional = recordOptionalVitals(rows)
+  const columns = vitalTablesAcross(wanted, optional)
   const size = Math.max(1, Math.ceil(rows.length / columns))
   const groups = Array.from({ length: columns }, (_, k) => rows.slice(k * size, (k + 1) * size)).filter(g => g.length > 0)
   return (

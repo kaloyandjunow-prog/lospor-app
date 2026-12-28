@@ -20,6 +20,23 @@ export function fitWords(text: string, room: number): string {
   return ""
 }
 
+const VOWEL = /[aeiouyаеиоуъюя]/i
+/**
+ * Where a long word may break in a narrow cell, with a hyphen: "Rocuro-nium", never "Rocuroni" / "um". Browsers only
+ * hyphenate languages they have a dictionary for, so the places are marked here with soft hyphens.
+ */
+export function softBreaks(text: string): string {
+  return text.replace(/\p{L}{9,}/gu, word => {
+    let out = "", since = 0
+    for (let i = 0; i < word.length; i++) {
+      out += word[i]
+      since++
+      if (since >= 2 && i >= 3 && word.length - i - 1 >= 3 && VOWEL.test(word[i]!) && !VOWEL.test(word[i + 1]!) && VOWEL.test(word[i + 2]!)) { out += "\u00AD"; since = 0 }
+    }
+    return out
+  })
+}
+
 /**
  * The room for a label that starts in column `col`: to the next change of the bar or to its end in this row, less what
  * the bar's real start and stop take off inside their columns.
