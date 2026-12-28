@@ -258,8 +258,8 @@ export function FluidLane({
                     </button>
                   ) : (
                     <span
-                      data-tt-full={barLabel} data-tt-owner={`fluid:${seg.id}`} className={`${seg.stopped ? "" : "tt-onbar"} absolute top-1/2 -translate-y-1/2 z-10 pointer-events-none select-none whitespace-nowrap overflow-hidden px-1 text-center text-xs font-bold`} data-tt-cut={cut}
-                      style={{ color, ["--tt-on" as string]: readableTextColor(color), left: visLeft, width: visW, ...(isRate ? { top: "calc(50% + 14px)" } : {}) }}
+                      data-tt-full={barLabel} data-tt-owner={`fluid:${seg.id}`} className={`${seg.stopped ? "text-slate-900 dark:text-slate-100" : "tt-onbar"} absolute top-1/2 -translate-y-1/2 z-10 pointer-events-none select-none whitespace-nowrap overflow-hidden px-1 text-center text-xs font-bold`} data-tt-cut={cut}
+                      style={{ ...(seg.stopped ? {} : { color }), ["--tt-on" as string]: readableTextColor(color), left: visLeft, width: visW, ...(isRate ? { top: "calc(50% + 14px)" } : {}) }}
                     >
                       {shownLabel}
                     </span>
