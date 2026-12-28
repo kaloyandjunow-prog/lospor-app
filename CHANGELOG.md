@@ -1,9 +1,12 @@
 # Changelog - LOSPOR Web App
 
-## [Unreleased]
+## [10.20.0] - 2026-12-28
+
+Released with Core 10.20.0, API 10.20.0 and PWA 10.20.0.
 
 ### Fixed
 
+- **A child without an approved profile for a drug no longer gets an adult's quick doses.** The dose is typed by hand.
 - **Entries made on another device appear while a cell of the vital-signs table is only selected**, with nothing typed in it.
   They were held back until the cell was left. Escape now leaves such a cell.
 - The event log gives the CVP in the unit chosen in the settings.
