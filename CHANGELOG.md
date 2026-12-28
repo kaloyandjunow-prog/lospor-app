@@ -1,5 +1,17 @@
 # Changelog - LOSPOR Web App
 
+## [10.19.2] - 2026-12-28
+
+Released with Core 10.19.2, API 10.19.2 and PWA 10.19.2.
+
+### Fixed
+
+- **A decimal comma counts in every number box**: doses, rates, weight, temperature, labs. In a browser set to English the
+  comma was dropped without a word, so that 1,5 mg became 15 mg and 0,05 became 5.
+- **A vital sign typed quickly is saved as typed.** The second digit could be refused as "a later change on another
+  screen", with the whole number still on screen and only the first digit saved.
+- The premedication notes for children ("Contraindicated in children") are in Bulgarian on a Bulgarian screen.
+
 ## [10.19.1] - 2026-12-28
 
 Released with Core 10.19.1, API 10.19.1 and PWA 10.19.1.

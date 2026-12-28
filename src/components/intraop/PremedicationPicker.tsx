@@ -14,6 +14,7 @@ import type {
 } from "@lospor/core/pediatric-premedication-library"
 import { useDoseBox } from "@/lib/dose-input"
 import { doseEntryNotice } from "@lospor/core/dose-entry"
+import { premedicationReasonText } from "@lospor/core/pediatric-premedication"
 import { useIntraopUiCopy } from "./ui-copy"
 
 // Premedication drug categories/doses live in the OptionLibrary table
@@ -196,7 +197,7 @@ export function PremedicationPicker({ label, value, onChange, categories, doses,
                       disappearing from the list without explanation. */}
                   {note && note.kind !== "calculated" && (
                     <span className={`block text-xs ${withheld ? "text-red-500 dark:text-red-400" : "text-amber-600 dark:text-amber-400"}`}>
-                      {note.reason}
+                      {premedicationReasonText(note.reason, locale)}
                     </span>
                   )}
                 </span>
@@ -231,7 +232,7 @@ export function PremedicationPicker({ label, value, onChange, categories, doses,
             </p>
           )}
           {annotation && annotation.kind !== "calculated" && (
-            <p className="text-xs text-amber-600 dark:text-amber-400 -mt-1">{annotation.reason}</p>
+            <p className="text-xs text-amber-600 dark:text-amber-400 -mt-1">{premedicationReasonText(annotation.reason, locale)}</p>
           )}
 
           {/* Dose input + unit */}
