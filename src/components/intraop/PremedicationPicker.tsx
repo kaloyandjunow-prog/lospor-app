@@ -14,7 +14,7 @@ import type {
 } from "@lospor/core/pediatric-premedication-library"
 import { useDoseBox } from "@/lib/dose-input"
 import { doseEntryNotice } from "@lospor/core/dose-entry"
-import { premedicationReasonText } from "@lospor/core/pediatric-premedication"
+import { premedicationHintText, premedicationReasonText } from "@lospor/core/pediatric-premedication"
 import { useIntraopUiCopy } from "./ui-copy"
 
 // Premedication drug categories/doses live in the OptionLibrary table
@@ -219,7 +219,7 @@ export function PremedicationPicker({ label, value, onChange, categories, doses,
 
           {/* Hint */}
           {prospectiveGuidanceEnabled && showDoseGuidance && doseCfg?.hint && (
-            <p className="text-xs text-slate-400 dark:text-slate-500 -mt-1">{doseCfg.hint}</p>
+            <p className="text-xs text-slate-400 dark:text-slate-500 -mt-1">{premedicationHintText(doseCfg.hint, locale)}</p>
           )}
 
           {/* Calculation metadata remains available for a later explicit
