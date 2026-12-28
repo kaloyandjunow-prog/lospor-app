@@ -1,6 +1,6 @@
 import type { RecordLogRow } from "@lospor/core/record-log"
 import type { RecordLabelSet } from "@lospor/core/record-labels"
-import { recordOptionalVitals, recordSystolicLow, type RecordTimetable } from "@lospor/core/record-timetable"
+import { recordOptionalVitals, recordCuffText, recordVitalLow, type RecordTimetable } from "@lospor/core/record-timetable"
 
 /** The two tables of the record: the event log (deleted entries struck through) and the vitals every five minutes. */
 
@@ -57,11 +57,11 @@ export function VitalsTable({ model, labels, columns, bp, hr, ageDays }: { model
           </thead>
           <tbody>
             {group.map(v => (
-              <tr key={v.col} data-copied={v.autoFilled || undefined} className={`border-b border-slate-100 tabular-nums ${recordSystolicLow(v.systolic, ageDays) ? "text-red-700 font-semibold" : "text-slate-800"}`}>
+              <tr key={v.col} data-copied={v.autoFilled || undefined} className={`border-b border-slate-100 tabular-nums ${recordVitalLow(v, ageDays) ? "text-red-700 font-semibold" : "text-slate-800"}`}>
                 <td className="py-px pr-2">{model.time(v.col)}{v.autoFilled ? "*" : ""}</td>
-                <td className="pr-2">{v.systolic != null && v.diastolic != null ? `${v.systolic}/${v.diastolic}` : "—"}</td>
+                <td className="pr-2">{recordCuffText(v) ?? "—"}</td>
                 <td className="pr-2">{v.heartRate ?? "—"}</td><td className="pr-2">{v.spO2 ?? "—"}</td><td className="pr-2">{v.etco2 ?? "—"}</td><td className="pr-2">{v.temp != null ? Math.round(v.temp * 10) / 10 : "—"}</td>
-                {optional.map(({ key }) => <td key={key} className="pr-2">{v[key] ?? "—"}</td>)}
+                {optional.map(({ key, text }) => <td key={key} className="pr-2 whitespace-nowrap">{text(v) ?? "—"}</td>)}
               </tr>
             ))}
           </tbody>

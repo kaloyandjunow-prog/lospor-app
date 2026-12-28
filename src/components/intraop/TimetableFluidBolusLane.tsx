@@ -35,7 +35,7 @@ export function FluidBolusLane({ boluses, labelWidth, rowLabelClass, rowCols, co
                 className={`relative block w-full rounded border bg-cyan-50 px-1.5 py-1 text-left hover:brightness-95 dark:bg-cyan-950/40 dark:hover:brightness-125 ${item.planned ? "border-dashed opacity-50" : ""}`}
                 style={{ borderColor: item.color }}>
                 <SaveMark eventIds={[item.startEventId]} />
-                <span className="block truncate text-xs font-semibold leading-tight text-cyan-800 dark:text-cyan-200">{name}</span>
+                <span className="line-clamp-3 break-words hyphens-auto text-xs font-semibold leading-tight text-cyan-800 dark:text-cyan-200">{name}</span>
                 <span className="block whitespace-nowrap font-mono text-xs tracking-tighter text-cyan-800 opacity-90 dark:text-cyan-200">{item.bagVolumeMl ?? item.volume} mL</span>
               </button>
             )

@@ -20,7 +20,7 @@ import { useIntraopAutosave } from "./intraop-form/useIntraopAutosave"
 import { useAirwayAbsence } from "./intraop-form/useAirwayAbsence"
 import { useMonitoringSmart } from "./intraop-form/useMonitoringSmart"
 import { fluidTotalSetter, useLiveFluidTotals } from "./intraop-form/useLiveFluidTotals"
-import { usePendingChartedEvents } from "./intraop-form/usePendingChartedEvents"
+import { createOwnEvents, usePendingChartedEvents } from "./intraop-form/usePendingChartedEvents"
 import { IntraopFooter } from "./intraop-form/IntraopFooter"
 import { IncompleteDialog } from "./intraop-form/IncompleteDialog"
 import { useIntraopAttention } from "@/lib/use-intraop-attention"
@@ -38,7 +38,7 @@ import { totalsProvisional } from "@lospor/core/intraop-save-state"
 import type { IntraopEventOps } from "@lospor/core/intraop-timetable-edit"
 import { computeLiveDrugTotals, tciPatientFrom } from "@/lib/intraop-drug-totals"
 import { useTimeSectionEndCase } from "./use-time-section-end-case"
-import { useState, useEffect, useRef, useMemo } from "react"
+import { useCallback, useState, useEffect, useRef, useMemo } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { Tabs, TabsContent } from "@/components/ui/tabs"
 import { StepTabBar } from "@/components/forms/StepTabBar"
@@ -99,7 +99,7 @@ export type { IntraopFormFields, IntraopData } from "./intraopSchema"
 
 import type { PreopSummary } from "@/components/forms/preop-summary"
 
-export function IntraopForm({ defaultValues, defaultTimetable, preop, onSubmit, onLeave, onBack, onAutoSave, onPostopContinued, onDeath, layoutMode = "tabs", caseStarted: caseStartedProp = false, eventLog, onEventOps, readOnly = false, autoEnded: autoEndedProp = false, onResumed, caseId = null, aiOptIn = false, focus = null, stages }: {
+export function IntraopForm({ defaultValues, defaultTimetable, preop, onSubmit, onLeave, onBack, onAutoSave, onPostopContinued, onDeath, layoutMode = "tabs", caseStarted: caseStartedProp = false, eventLog, onEventOps: sendEventOps, readOnly = false, autoEnded: autoEndedProp = false, onResumed, caseId = null, aiOptIn = false, focus = null, stages }: {
   /** Where the case is, for the case panel (sidebar layout). */
   stages?: CaseStages
   /**
@@ -180,6 +180,14 @@ export function IntraopForm({ defaultValues, defaultTimetable, preop, onSubmit, 
   const [endCorrectionOpen, setEndCorrectionOpen] = useState(false)
   // The chart is the projection of the event log; edits become events (1.4.9).
   const [timelineStartedAt, timelineEndedAt, timelineStartTime, timelineZone] = useWatch({ control, name: ["startedAt", "endedAt", "startTime", "timezone"] })
+  // What was charted on this screen: its picker opens at once, another screen's waits for the device entered there.
+  const [ownEvents] = useState(createOwnEvents)
+  const recordEventOps = useCallback((ops: IntraopEventOps) => {
+    for (const event of ops.add ?? []) ownEvents.add(String(event.id))
+    return sendEventOps?.(ops)
+  }, [ownEvents, sendEventOps])
+  const onEventOps = sendEventOps ? recordEventOps : undefined
+  const isOwnEvent = (event: CoreLogEvent) => ownEvents.has(event.id)
   const { timetable, log: timelineLog, chartStartMs, startedAt: chartStartedAt, onTimetableChange, removeEvent, addEvents } = useIntraopEventTimeline({
     eventLog, startedAt: timelineStartedAt, startTime: timelineStartTime, timezone: timelineZone, endedAt: timelineEndedAt, onEventOps, readOnly, legacyTimetable: safeTimetable,
   })
@@ -347,7 +355,7 @@ export function IntraopForm({ defaultValues, defaultTimetable, preop, onSubmit, 
       || (!event.sourceEventId && entries.filter(entry => entry.insertedAt === event.ts).length === 1)
   }
   usePendingChartedEvents({
-    log: timelineLog, readOnly, canOpen: !airwayDialog,
+    log: timelineLog, readOnly, canOpen: !airwayDialog, isOwn: isOwnEvent,
     matches: event => event.label === "Reintubation" || event.label === "Airway exchange",
     isLinked: airwayEntriesLinked,
     onOpen: fresh => setAirwayDialog({ reason: fresh.label === "Reintubation" ? "reintubation" : null, at: fresh.ts, eventId: fresh.id, eventLabel: fresh.label }),
@@ -402,7 +410,7 @@ export function IntraopForm({ defaultValues, defaultTimetable, preop, onSubmit, 
   }
   // Intubated, LMA in and DLT placed charted on the timeline open the same panel, with that time already set.
   usePendingChartedEvents({
-    log: timelineLog, readOnly, canOpen: airwayScreen === "smart",
+    log: timelineLog, readOnly, canOpen: airwayScreen === "smart", isOwn: isOwnEvent,
     matches: event => event.label != null && !!AIRWAY_EVENT_DEVICE[event.label],
     isLinked: airwayEntriesLinked,
     onOpen: fresh => { if (fresh.label) setSmartRequest({ device: AIRWAY_EVENT_DEVICE[fresh.label]!, at: fresh.ts, source: "timeline", eventId: fresh.id, eventLabel: fresh.label }) },
@@ -437,7 +445,7 @@ export function IntraopForm({ defaultValues, defaultTimetable, preop, onSubmit, 
   }
   // IV line in, Art line in, CVC in and PICC charted on the timeline open the same panel, with that time already set.
   usePendingChartedEvents({
-    log: timelineLog, readOnly, canOpen: vascularScreen === "smart",
+    log: timelineLog, readOnly, canOpen: vascularScreen === "smart", isOwn: isOwnEvent,
     matches: event => event.label != null && !!VASCULAR_EVENT_TYPE[event.label],
     isLinked: event => {
       const lines = vascularLines()

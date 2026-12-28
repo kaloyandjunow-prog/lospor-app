@@ -46,6 +46,7 @@ import { autosaveManager } from "@/lib/autosave-manager"
 import { blockedSaveMessage, failedSaveMessage, withBlockedPreopRejection } from "@/lib/blocked-save-message"
 import { randomId } from "@/lib/random-id"
 import { canProgressAfterSave } from "@lospor/core/save-progression"
+import { classifyFinalizationError } from "@lospor/core"
 import { saveOutcomeKind } from "@/lib/save-outcome-kind"
 import { usePendingCloseCountdown } from "@/hooks/usePendingCloseCountdown"
 import { submitCaseForReview, submitForReviewMessage, refetchAwaitingReviewAt } from "@/lib/submit-case-for-review"
@@ -510,7 +511,13 @@ export default function NewCasePage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
       })
-      if (!res.ok) throw new Error()
+      if (!res.ok) {
+        // Closed meanwhile by its timer or on another screen: that is what was asked, so it is opened, not refused (10.19.2).
+        if (classifyFinalizationError(await res.json().catch(() => null)) !== "already_finalized") throw new Error()
+        setAwaitingReviewAt(null)
+        router.push(`/cases/${id}`)
+        return
+      }
       // Cleared only now the server has confirmed finalization -- clearing it
       // on the request instead of the response hid the countdown even when
       // the request then failed and the case was still AWAITING_REVIEW.
