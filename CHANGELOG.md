@@ -11,11 +11,16 @@ Released with Core 10.19.2, API 10.19.2 and PWA 10.19.2.
 
 ### Fixed
 
+- **Paracetamol IV as premedication for a child under 10 kg is 7.5 mg/kg.** The note said so, but the dose offered was worked
+  out at 15 mg/kg: 50 mg for 3.5 kg.
 - **A decimal comma counts in every number box**: doses, rates, weight, temperature, labs. In a browser set to English the
   comma was dropped without a word, so that 1,5 mg became 15 mg and 0,05 became 5.
 - **A vital sign typed quickly is saved as typed.** The second digit could be refused as "a later change on another
   screen", with the whole number still on screen and only the first digit saved.
-- The premedication notes for children ("Contraindicated in children") are in Bulgarian on a Bulgarian screen.
+- The premedication notes for children are in Bulgarian on a Bulgarian screen. The note, the arithmetic and the range now follow
+  the route chosen; midazolam IV was still compared with the oral ceiling. The dose itself did follow it.
+- **Monitoring shows the last reading in the units chosen in the settings**: a CVP of 10.9 cmH2O stood there as 8.
+- The words on a stopped bar are readable, and the record's tables of vital signs stand side by side only where they fit.
 - **Opening the postop form no longer empties PONV and the handover list** entered shortly before on another device.
 - **Vital signs filled in automatically no longer replace measured ones** when the automatic entry arrives after them.
 - **BIS, TOF and CVP have their rows on the web timeline** when their monitor is ticked.
