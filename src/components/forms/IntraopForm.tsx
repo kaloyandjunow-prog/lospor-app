@@ -1,8 +1,10 @@
 "use client"
 
+import { toast } from "sonner"
 import { useWatchedMonitoring } from "@/components/forms/useWatchedMonitoring"
 import { removeAirwayEntryWithUndo } from "@/components/forms/airway-entry-removal"
 import { useSectionValues } from "@/hooks/useSectionValues"
+import { useLiveIntraopPull } from "@/app/(app)/cases/new/useLiveIntraopPull"
 import { drugContextWarnings, type WarningPatient } from "@lospor/core/drug-context-warnings"
 import { useForm, useWatch, type Resolver } from "react-hook-form"
 import { useIntraopEventTimeline } from "@/hooks/useIntraopEventTimeline"
@@ -17,7 +19,7 @@ import { useTechniqueSmart } from "./intraop-form/useTechniqueSmart"
 import { useIntraopAutosave } from "./intraop-form/useIntraopAutosave"
 import { useAirwayAbsence } from "./intraop-form/useAirwayAbsence"
 import { useMonitoringSmart } from "./intraop-form/useMonitoringSmart"
-import { useLiveFluidTotals } from "./intraop-form/useLiveFluidTotals"
+import { fluidTotalSetter, useLiveFluidTotals } from "./intraop-form/useLiveFluidTotals"
 import { usePendingChartedEvents } from "./intraop-form/usePendingChartedEvents"
 import { IntraopFooter } from "./intraop-form/IntraopFooter"
 import { IncompleteDialog } from "./intraop-form/IncompleteDialog"
@@ -97,8 +99,7 @@ export type { IntraopFormFields, IntraopData } from "./intraopSchema"
 
 import type { PreopSummary } from "@/components/forms/preop-summary"
 
-
-export function IntraopForm({ defaultValues, defaultTimetable, preop, onSubmit, onBack, onAutoSave, onPostopContinued, onDeath, layoutMode = "tabs", caseStarted: caseStartedProp = false, eventLog, onEventOps, readOnly = false, autoEnded: autoEndedProp = false, onResumed, caseId = null, aiOptIn = false, focus = null, stages }: {
+export function IntraopForm({ defaultValues, defaultTimetable, preop, onSubmit, onLeave, onBack, onAutoSave, onPostopContinued, onDeath, layoutMode = "tabs", caseStarted: caseStartedProp = false, eventLog, onEventOps, readOnly = false, autoEnded: autoEndedProp = false, onResumed, caseId = null, aiOptIn = false, focus = null, stages }: {
   /** Where the case is, for the case panel (sidebar layout). */
   stages?: CaseStages
   /**
@@ -114,6 +115,7 @@ export function IntraopForm({ defaultValues, defaultTimetable, preop, onSubmit, 
   defaultTimetable?: TimetableData
   preop?: PreopSummary | null
   onSubmit: (data: IntraopData) => void
+  onLeave?: (data: IntraopData) => void
   onBack: () => void
   onAutoSave?: (data: IntraopData) => void
   onPostopContinued?: (items: string[]) => void
@@ -203,7 +205,7 @@ export function IntraopForm({ defaultValues, defaultTimetable, preop, onSubmit, 
   const calcIbw = ibwResolution.available ? ibwResolution.roundedKg : null
   const calcTbw = preop?.weightKg ?? null
   const { suggestionContext, watchedTechniques: watchedTechniquesForSuggestions } = useIntraopSuggestionContext({ control, preop, readOnly, idealWeightKg: calcIbw, startedAt: chartStartedAt, endedAt: timelineEndedAt, timeZone: timelineZone })
-  const endCase = useTimeSectionEndCase(setValue, getValues)
+  const endCase = useTimeSectionEndCase(setValue, getValues, () => timelineLog)
   useSectionValues("intraop", caseId, (name, value) => setValue(name as keyof IntraopFormFields, value as never))
   const attention = useIntraopAttention({ caseId, log: timelineLog, endedAt: timelineEndedAt, endCaseAt: endCase.request?.at ?? null, timeZone: timelineZone, locale, onEventOps: useApplyEventPatches(setValue, onEventOps), readOnly, vitals: useVitalQuestionContext(preop, readOnly), suggestions: suggestionContext })
 
@@ -252,6 +254,8 @@ export function IntraopForm({ defaultValues, defaultTimetable, preop, onSubmit, 
 
   const { presentsIntubated, airwayNA, setPresentsIntubated, setAirwayNA, clearAirwayNotApplicable } = useAirwayAbsence({ control, setValue, getValues, onEventOps, timelineLog, t })
   const [airwayExpandedDevice, setAirwayExpandedDevice] = useState<string | null>(null)
+  // Not while a device's sizes are being chosen: the open panel charts what it finds complete.
+  useLiveIntraopPull({ getValues, setValue } as unknown as Parameters<typeof useLiveIntraopPull>[0], caseId, airwayExpandedDevice !== null, onLeave)
   const [activeTab,            setActiveTab]            = useState(() => intraopFocusTab(focus) ?? "overview"); useOpenSectionEvents(setActiveTab)
   useScrollToReadiness(focus)
   const [airwayOverride,       setAirwayOverride]       = useState(false)
@@ -477,7 +481,7 @@ export function IntraopForm({ defaultValues, defaultTimetable, preop, onSubmit, 
 
   return (
     <EventSelectorContext.Provider value={eventSelector}>
-    <form onSubmit={handleSubmit(handleSubmitWithTimetable)} className="flex flex-col gap-0">
+    <form onSubmit={handleSubmit(handleSubmitWithTimetable, () => { toast.error(t("case.valueOutOfRange")) })} className="flex flex-col gap-0">
       {nibpOffPrompt && <ConfirmDialog title={t("intraop.monitoringSmart.nibpOffTitle")} cancelLabel={t("intraop.monitoringSmart.nibpOffKeep")} confirmLabel={t("intraop.monitoringSmart.nibpOffYes")}
         onCancel={() => setNibpOffPrompt(null)} onConfirm={() => { setMonitoringFields(withoutNibp(nibpOffPrompt)); setNibpOffPrompt(null) }} />}
 
@@ -640,7 +644,7 @@ export function IntraopForm({ defaultValues, defaultTimetable, preop, onSubmit, 
       </SectionCard>
 
       {/* Drugs and Fluid Balance Totals */}
-      <DrugsFluidTotalsSection t={t} control={control} watch={watch} liveDrugTotals={liveDrugTotals} liveFluidTotals={liveFluidTotals} provisional={totalsProvisional(timetable, attention.saveState)} screen={fluidsScreen} />
+      <DrugsFluidTotalsSection t={t} control={control} watch={watch} liveDrugTotals={liveDrugTotals} liveFluidTotals={liveFluidTotals} onSetFluidTotal={readOnly ? undefined : fluidTotalSetter(timetable, timelineEndedAt, onTimetableChange)} provisional={totalsProvisional(timetable, attention.saveState)} screen={fluidsScreen} />
       </div>{/* /intraop-timetable */}
 
         </>)

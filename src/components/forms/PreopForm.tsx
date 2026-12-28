@@ -11,6 +11,7 @@ import { useFieldErrorClearing } from "@/components/forms/use-field-error-cleari
 import { useForm, Controller, type Resolver } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useTranslations, useLocale } from "next-intl"
+import { reviewPreopSuggestion } from "@/lib/review-preop-suggestion"
 import { Label } from "@/components/ui/label"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
@@ -26,6 +27,7 @@ import { ClinicalYesNo } from "@/components/ClinicalYesNo"
 import { AirwayFeatures } from "@/components/forms/sections/AirwayFeatures"
 import { TagInput, type Tag } from "@/components/TagInput"
 import { NumberStepper } from "@/components/NumberStepper"
+import { PreopPressureCheck, PreopValueChecks, ValueCheck } from "@/components/ValueCheck"
 import { ConvertedStepper } from "@/components/ConvertedStepper"
 import { AiConsentSection, anyClinicalAiEnabled } from "@/components/forms/sections/AiConsentSection"
 import { useOptionLibrary, useRange } from "@/hooks/useOptionLibrary"
@@ -61,6 +63,7 @@ import { preopSectionConfigFor, preopVitalsRequirementFor } from "@lospor/core/p
 import { diagnosisFreeTextRow } from "@/components/forms/diagnosis-free-text"
 import { PreopMedicationsField } from "@/components/forms/PreopMedicationsField"
 import { useSectionValues } from "@/hooks/useSectionValues"
+import { useKeepOnLeave } from "@/hooks/useKeepOnLeave"
 import { PreopCaseSection, PreopDemographicsSection } from "@/components/forms/PreopPatientSections"
 import { PreopQuestionList, type PreopPendingSuggestion, type PreopQuestionAnswer } from "@/components/forms/PreopQuestionList"
 import {
@@ -86,11 +89,13 @@ function numberOrNull(value: unknown): number | null {
 type Icd10SearchItem = { code: string; description: string; descriptionBg?: string }
 
 
-export function PreopForm({ defaultValues, onSubmit, onAutoSave, layoutMode = "scroll", caseId, rejectedFields, preopProfile: profiles, focus, stages }: {
+export function PreopForm({ defaultValues, onSubmit, onLeave, onAutoSave, layoutMode = "scroll", caseId, rejectedFields, preopProfile: profiles, focus, stages }: {
   /** Where the case is, for the case panel (sidebar layout). */
   stages?: CaseStages
   defaultValues?: Partial<PreopData>
   onSubmit: (data: PreopData) => void
+  /** The values as the step is left, for when it is opened again. */
+  onLeave?: (data: PreopData) => void
   onNameChange?: (name: string) => void
   onIdChange?: (id: string) => void
   onAutoSave?: (data: PreopData) => void | Promise<void>
@@ -191,10 +196,8 @@ export function PreopForm({ defaultValues, onSubmit, onAutoSave, layoutMode = "s
   const reviewSuggestion = async (suggestionId: string, status: "ACCEPTED" | "REJECTED") => {
     if (!caseId) return
     const suggestion = pendingSuggestions.find(item => item.id === suggestionId)
-    const response = await fetch(`/api/cases/${encodeURIComponent(caseId)}/preop-suggestions/${encodeURIComponent(suggestionId)}`, {
-      method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status }),
-    }).catch(() => null)
-    if (response?.ok && status === "ACCEPTED" && suggestion?.proposedState && suggestion.proposedState !== "NOT_ASKED") {
+    const saved = await reviewPreopSuggestion(caseId, suggestionId, status, t("preop.suggestionFailed"))
+    if (saved && status === "ACCEPTED" && suggestion?.proposedState && suggestion.proposedState !== "NOT_ASKED") {
       answerQuestion(suggestion.stableKey, { stableKey: suggestion.stableKey, state: suggestion.proposedState, optionKey: suggestion.proposedState === "YES" || suggestion.proposedState === "NO" ? suggestion.proposedState : null })
     }
     await loadSuggestions()
@@ -301,6 +304,7 @@ export function PreopForm({ defaultValues, onSubmit, onAutoSave, layoutMode = "s
     onAutoSave: onAutoSave as unknown as Parameters<typeof usePreopAutosave>[0]["onAutoSave"],
     disabled: pediatricRecordReadOnly,
   })
+  useKeepOnLeave(getValues, onLeave)
   useSectionValues("preop", caseId, (name, value) => setValue(name as keyof PreopData, value as never))
   useLiveSectionPull("preop", { getValues, setValue } as unknown as Parameters<typeof useLiveSectionPull>[1], caseId)
   const airwayUTO = !!watch("airwayUnobtainable")
@@ -459,7 +463,7 @@ export function PreopForm({ defaultValues, onSubmit, onAutoSave, layoutMode = "s
   } : null
 
   return (
-    <form
+    <PreopValueChecks control={control}><form
       onSubmit={pediatricRecordReadOnly
         ? event => event.preventDefault()
         : handleSubmit(handleValidatedSubmit, handleInvalidSubmit)}
@@ -608,6 +612,7 @@ export function PreopForm({ defaultValues, onSubmit, onAutoSave, layoutMode = "s
             }
             {fieldErrors.has("bp") && !vitalsUTO.has("bp") && <p className="text-red-500 text-xs">{t("common.required")}</p>}
             <RejectionNote msg={rejectionOf("bpSystolic") ?? rejectionOf("bpDiastolic")} />
+            <PreopPressureCheck control={control} />
           </div>
 
           {([
@@ -646,7 +651,7 @@ export function PreopForm({ defaultValues, onSubmit, onAutoSave, layoutMode = "s
                           <ConvertedStepper measurement={v.measurement} canonicalValue={field.value} onCanonicalChange={field.onChange} canonicalMin={v.min} canonicalMax={v.max} canonicalStep={v.step} showSlider={v.slider} />
                         ) : (
                           <NumberStepper value={field.value} onChange={field.onChange} min={v.min} max={v.max} step={v.step} unit={v.unit} showSlider={v.slider} />
-                        )}
+                        )}<ValueCheck field={v.id} value={field.value} />
                       </div>
                     )} />
                     {fieldErrors.has(v.id) && <p className="text-red-500 text-xs">{t("common.required")}</p>}
@@ -907,6 +912,6 @@ export function PreopForm({ defaultValues, onSubmit, onAutoSave, layoutMode = "s
           <span className="leading-tight">{t("preop.continueIntraop")}</span> <ChevronRight className="h-4 w-4 shrink-0" />
         </Button>
       </div>
-    </form>
+    </form></PreopValueChecks>
   )
 }
