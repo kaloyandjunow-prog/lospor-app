@@ -4,6 +4,11 @@
 
 Released with Core 10.19.2, API 10.19.2 and PWA 10.19.2.
 
+### Changed
+
+- **"Are you sure?" under a fluid's volume is asked for a bolus only.** The size of a bag is not what is given: 500 mL hung for a
+  6 kg child was asked about each time.
+
 ### Fixed
 
 - **A decimal comma counts in every number box**: doses, rates, weight, temperature, labs. In a browser set to English the
