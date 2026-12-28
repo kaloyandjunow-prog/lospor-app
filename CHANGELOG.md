@@ -16,6 +16,18 @@ Released with Core 10.19.2, API 10.19.2 and PWA 10.19.2.
 - **A vital sign typed quickly is saved as typed.** The second digit could be refused as "a later change on another
   screen", with the whole number still on screen and only the first digit saved.
 - The premedication notes for children ("Contraindicated in children") are in Bulgarian on a Bulgarian screen.
+- **Opening the postop form no longer empties PONV and the handover list** entered shortly before on another device.
+- **Vital signs filled in automatically no longer replace measured ones** when the automatic entry arrives after them.
+- **BIS, TOF and CVP have their rows on the web timeline** when their monitor is ticked.
+- **A narrow window shows the whole hour**: the last columns of each hour were cut off; the chart now scrolls sideways and
+  keeps "now" in view.
+- The page no longer jumps to the timeline every five minutes.
+- One bag after another leaves no gap between them; the first used to end up to ten minutes early.
+- **BIS, TOF and CVP are in the record's table of vital signs** when the case has them, and a low pressure is marked by the
+  patient's age: a newborn's normal pressures were all marked.
+- **An EtCO2 nobody measured is no longer recorded after extubation.** It was copied along with the vital signs entered there.
+- The glucose reminder stays until a value is entered, and "TOF 0.4: reversal before extubation?" goes once a reversal agent is
+  given.
 
 ## [10.19.1] - 2026-12-28
 

@@ -1,6 +1,6 @@
 import type { RecordLogRow } from "@lospor/core/record-log"
 import type { RecordLabelSet } from "@lospor/core/record-labels"
-import type { RecordTimetable } from "@lospor/core/record-timetable"
+import { recordOptionalVitals, recordSystolicLow, type RecordTimetable } from "@lospor/core/record-timetable"
 
 /** The two tables of the record: the event log (deleted entries struck through) and the vitals every five minutes. */
 
@@ -39,8 +39,9 @@ export function EventLogTable({ rows, labels }: { rows: RecordLogRow[]; labels: 
   )
 }
 
-export function VitalsTable({ model, labels, columns, bp, hr }: { model: RecordTimetable; labels: RecordLabelSet; columns: number; bp: string; hr: string }) {
+export function VitalsTable({ model, labels, columns, bp, hr, ageDays }: { model: RecordTimetable; labels: RecordLabelSet; columns: number; bp: string; hr: string; /** For what counts as a low pressure. */ ageDays: number | null }) {
   const rows = model.vitals
+  const optional = recordOptionalVitals(rows)
   const size = Math.max(1, Math.ceil(rows.length / columns))
   const groups = Array.from({ length: columns }, (_, k) => rows.slice(k * size, (k + 1) * size)).filter(g => g.length > 0)
   return (
@@ -50,15 +51,17 @@ export function VitalsTable({ model, labels, columns, bp, hr }: { model: RecordT
           <thead>
             <tr className="text-left text-[9px] text-slate-500 border-b border-slate-300">
               <th className="py-0.5 pr-2 font-semibold">{labels.time}</th><th className="pr-2 font-semibold">{bp}</th><th className="pr-2 font-semibold">{hr}</th>
-              <th className="pr-2 font-semibold">SpO₂</th><th className="pr-2 font-semibold">EtCO₂</th><th className="font-semibold">T °C</th>
+              <th className="pr-2 font-semibold">SpO₂</th><th className="pr-2 font-semibold">EtCO₂</th><th className="pr-2 font-semibold">T °C</th>
+              {optional.map(({ key, label }) => <th key={key} className="pr-2 font-semibold">{label}</th>)}
             </tr>
           </thead>
           <tbody>
             {group.map(v => (
-              <tr key={v.col} data-copied={v.autoFilled || undefined} className={`border-b border-slate-100 tabular-nums ${typeof v.systolic === "number" && v.systolic < 90 ? "text-red-700 font-semibold" : "text-slate-800"}`}>
+              <tr key={v.col} data-copied={v.autoFilled || undefined} className={`border-b border-slate-100 tabular-nums ${recordSystolicLow(v.systolic, ageDays) ? "text-red-700 font-semibold" : "text-slate-800"}`}>
                 <td className="py-px pr-2">{model.time(v.col)}{v.autoFilled ? "*" : ""}</td>
                 <td className="pr-2">{v.systolic != null && v.diastolic != null ? `${v.systolic}/${v.diastolic}` : "—"}</td>
-                <td className="pr-2">{v.heartRate ?? "—"}</td><td className="pr-2">{v.spO2 ?? "—"}</td><td className="pr-2">{v.etco2 ?? "—"}</td><td>{v.temp != null ? Math.round(v.temp * 10) / 10 : "—"}</td>
+                <td className="pr-2">{v.heartRate ?? "—"}</td><td className="pr-2">{v.spO2 ?? "—"}</td><td className="pr-2">{v.etco2 ?? "—"}</td><td className="pr-2">{v.temp != null ? Math.round(v.temp * 10) / 10 : "—"}</td>
+                {optional.map(({ key }) => <td key={key} className="pr-2">{v[key] ?? "—"}</td>)}
               </tr>
             ))}
           </tbody>

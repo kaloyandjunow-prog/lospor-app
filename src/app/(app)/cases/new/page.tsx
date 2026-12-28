@@ -61,6 +61,15 @@ import { PendingCloseBanner } from "./PendingCloseBanner"
 
 type SaveStatus = "idle" | "saving" | "saved" | "queued" | "blocked" | "error"
 
+/**
+ * A case with no postop section yet: the empty form is what the server holds, so the first save sends only what was
+ * entered here. Without it the whole form went, and its empty PONV and handover list wiped what a colleague had just
+ * entered on another screen (10.19.2).
+ */
+function hydrateEmptyPostop(caseId: string) {
+  autosaveManager.hydrateSection(caseId, "postop", sectionPayload("postop", dbPostopToForm({} as CaseDetailPostop)), null)
+}
+
 export default function NewCasePage() {
   const router       = useRouter()
   const preopDocuments = usePreopDocumentSettings() // summary between preop and intraop, when on
@@ -218,7 +227,7 @@ export default function NewCasePage() {
             record.postop.syncRevision ?? record.postop.updatedAt,
           )
           setPostopData(dbPostopToForm({ ...record.postop, ...queuedPostop } as CaseDetailPostop))
-        }
+        } else hydrateEmptyPostop(continueId)
         if (record.intraop) {
           const serverForm = dbIntraopToForm(record.intraop) as IntraopData
           autosaveManager.hydrateSection(
@@ -339,6 +348,7 @@ export default function NewCasePage() {
         setCaseId(id)
         if (code) setCaseCode(code)
         autosaveManager.hydrateSection(id, "preop", acceptedPayload, preopRevision ?? preopUpdatedAt ?? null)
+        hydrateEmptyPostop(id)
         router.replace(`/cases/new?continue=${id}`, { scroll: false })
         if (firstBlocked) {
           const outcome = await autosaveManager.saveSection(id, "preop", payload, { fullPayload: payload })
