@@ -128,8 +128,8 @@ import {
 } from "@lospor/core/clinical-rules"
 import type { PediatricAgeUnit } from "@lospor/core/pediatric"
 import { drugAdministrationAudit } from "@/lib/drug-administration-audit"
-import { COL_W, INTERVAL, LABEL_W, ROW_COLS, hourStripScrollLeft, rectAnchor } from "@/components/intraop/timetable-layout"
-import { formLooksBusy } from "@/lib/chart-live-pull"
+import { COL_W, INTERVAL, LABEL_W, ROW_COLS, rectAnchor } from "@/components/intraop/timetable-layout"
+import { useFollowNow } from "@/components/intraop/use-follow-now"
 
 // The selectable libraries (agents, drugs, fluids, clinical events, infusion
 // configs/weight-basis, LA concentrations, bolus dose hints) used to be
@@ -429,9 +429,6 @@ export function IntraopTimetable({
   // Quick-pick column (header click) + live "now" tracking
   const [selectedCol, setSelectedCol] = useState<number>(0)
   const [nowOffsetPx, setNowOffsetPx] = useState<number | null>(null)
-  const activeRowRef                  = useRef<HTMLDivElement>(null)
-  /** The hour rows in a window too narrow for twelve columns: they scroll sideways together (10.19.2). */
-  const hourStripRef                  = useRef<HTMLDivElement>(null)
   // Dynamic column width — fills available container width in stacked mode
   const [colW, setColW] = useState(COL_W)
   const rowsContainerRef = useRef<HTMLDivElement>(null)
@@ -841,28 +838,7 @@ export function IntraopTimetable({
     return Math.max(0, Math.floor(diffMins / INTERVAL))
   })() : null
 
-  // ── Auto-scroll active row into view when column advances ────────────────────
-  // The page moves only when a new hour row begins, and only for someone looking at the chart with nothing in hand: it
-  // used to jump every five minutes, also from another section and from under a box being typed in (10.19.2).
-  const scrolledRowRef = useRef<number | null>(null)
-  useEffect(() => {
-    if (!caseStarted || nowCol == null) return          // don't auto-scroll until the case has started
-    const strip = hourStripRef.current
-    if (strip && strip.scrollWidth > strip.clientWidth) {
-      const left = hourStripScrollLeft({ nowCol, colW, scrollLeft: strip.scrollLeft, clientWidth: strip.clientWidth })
-      if (left != null) strip.scrollLeft = left
-    }
-    const row = Math.floor(nowCol / ROW_COLS)
-    if (scrolledRowRef.current === row) return
-    const first = scrolledRowRef.current === null
-    scrolledRowRef.current = row
-    if (!first) {
-      const box = rowsContainerRef.current?.getBoundingClientRect()
-      const middle = window.innerHeight / 2
-      if (!box || box.top > middle || box.bottom < middle || formLooksBusy()) return
-    }
-    activeRowRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" })
-  }, [nowCol, caseStarted, colW])
+  const { activeRowRef, hourStripRef } = useFollowNow({ nowCol, caseStarted, colW, rowsContainerRef })
   // Drag-to-extend state: startCol of segment being extended
 
   const roundedStart = floorTo5(startTime || "08:00")

@@ -1,10 +1,23 @@
-import { useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
+import type { IntraopEventOps } from "@lospor/core/intraop-timetable-edit"
 import type { LogEvent } from "@lospor/core/intraop-types"
 
 /** The events charted on this screen, by id. */
 export function createOwnEvents() {
   const ids = new Set<string>()
   return { add: (id: string) => { ids.add(id) }, has: (id: string) => ids.has(id) }
+}
+
+export type SendEventOps = (ops: IntraopEventOps) => void | Promise<void>
+
+/** Remembers what was charted on this screen: its picker opens at once, another screen's waits for the device entered there. */
+export function useOwnEventOps(send: SendEventOps | undefined) {
+  const [own] = useState(createOwnEvents)
+  const record = useCallback((ops: IntraopEventOps) => {
+    for (const event of ops.add ?? []) own.add(String(event.id))
+    return send?.(ops)
+  }, [own, send])
+  return { onEventOps: send ? record : undefined, isOwnEvent: (event: LogEvent) => own.has(event.id) }
 }
 
 /** How long an event charted on another screen waits for the device entered there: two looks at the case. */

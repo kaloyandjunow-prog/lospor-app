@@ -46,7 +46,7 @@ import { autosaveManager } from "@/lib/autosave-manager"
 import { blockedSaveMessage, failedSaveMessage, withBlockedPreopRejection } from "@/lib/blocked-save-message"
 import { randomId } from "@/lib/random-id"
 import { canProgressAfterSave } from "@lospor/core/save-progression"
-import { classifyFinalizationError } from "@lospor/core"
+import { hydrateEmptyPostop, requestFinalization } from "./case-finalization"
 import { saveOutcomeKind } from "@/lib/save-outcome-kind"
 import { usePendingCloseCountdown } from "@/hooks/usePendingCloseCountdown"
 import { submitCaseForReview, submitForReviewMessage, refetchAwaitingReviewAt } from "@/lib/submit-case-for-review"
@@ -61,15 +61,6 @@ import { CaseTitle } from "./CaseIdentityNote"
 import { PendingCloseBanner } from "./PendingCloseBanner"
 
 type SaveStatus = "idle" | "saving" | "saved" | "queued" | "blocked" | "error"
-
-/**
- * A case with no postop section yet: the empty form is what the server holds, so the first save sends only what was
- * entered here. Without it the whole form went, and its empty PONV and handover list wiped what a colleague had just
- * entered on another screen (10.19.2).
- */
-function hydrateEmptyPostop(caseId: string) {
-  autosaveManager.hydrateSection(caseId, "postop", sectionPayload("postop", dbPostopToForm({} as CaseDetailPostop)), null)
-}
 
 export default function NewCasePage() {
   const router       = useRouter()
@@ -507,27 +498,13 @@ export default function NewCasePage() {
       if (autosaveManager.getState(id).pending > 0) {
         throw new Error("Pending changes must sync before finalization")
       }
-      const res = await fetch(`/api/cases/${id}/finalize`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-      })
-      if (!res.ok) {
-        // Closed meanwhile by its timer or on another screen: that is what was asked, so it is opened, not refused (10.19.2).
-        if (classifyFinalizationError(await res.json().catch(() => null)) !== "already_finalized") throw new Error()
-        setAwaitingReviewAt(null)
-        router.push(`/cases/${id}`)
-        return
-      }
+      const finalized = await requestFinalization(id)
       // Cleared only now the server has confirmed finalization -- clearing it
       // on the request instead of the response hid the countdown even when
       // the request then failed and the case was still AWAITING_REVIEW.
       setAwaitingReviewAt(null)
-      // Use server finalizedAt if available, otherwise use current timestamp
-      let serverFinalizedAt: number = Date.now()
-      try {
-        const body = await res.json()
-        if (body?.finalizedAt) serverFinalizedAt = new Date(body.finalizedAt).getTime()
-      } catch {}
+      if (finalized.already) { router.push(`/cases/${id}`); return }
+      const serverFinalizedAt = finalized.at
       // Start 5-minute undo countdown
       finalizedAtRef.current = serverFinalizedAt
       const UNDO_WINDOW_SECS = FINALIZE_UNDO_WINDOW_MS / 1000

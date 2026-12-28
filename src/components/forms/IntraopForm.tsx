@@ -20,7 +20,7 @@ import { useIntraopAutosave } from "./intraop-form/useIntraopAutosave"
 import { useAirwayAbsence } from "./intraop-form/useAirwayAbsence"
 import { useMonitoringSmart } from "./intraop-form/useMonitoringSmart"
 import { fluidTotalSetter, useLiveFluidTotals } from "./intraop-form/useLiveFluidTotals"
-import { createOwnEvents, usePendingChartedEvents } from "./intraop-form/usePendingChartedEvents"
+import { useOwnEventOps, usePendingChartedEvents, type SendEventOps } from "./intraop-form/usePendingChartedEvents"
 import { IntraopFooter } from "./intraop-form/IntraopFooter"
 import { IncompleteDialog } from "./intraop-form/IncompleteDialog"
 import { useIntraopAttention } from "@/lib/use-intraop-attention"
@@ -35,10 +35,9 @@ import { serverNow } from "@/lib/intraop-clock"
 import { displayClinicalCode, displayOption, resolveDisplayOption } from "@/lib/clinical-display"
 import { CaseSaveStateContext } from "@/lib/use-case-save-state"
 import { totalsProvisional } from "@lospor/core/intraop-save-state"
-import type { IntraopEventOps } from "@lospor/core/intraop-timetable-edit"
 import { computeLiveDrugTotals, tciPatientFrom } from "@/lib/intraop-drug-totals"
 import { useTimeSectionEndCase } from "./use-time-section-end-case"
-import { useCallback, useState, useEffect, useRef, useMemo } from "react"
+import { useState, useEffect, useRef, useMemo } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { Tabs, TabsContent } from "@/components/ui/tabs"
 import { StepTabBar } from "@/components/forms/StepTabBar"
@@ -126,7 +125,7 @@ export function IntraopForm({ defaultValues, defaultTimetable, preop, onSubmit, 
   caseStarted?: boolean
   eventLog?: IntraopLogEvent[]
   /** Writes timeline edits as event operations (the log is the only source). */
-  onEventOps?: (ops: IntraopEventOps) => void | Promise<void>
+  onEventOps?: SendEventOps
   /** Another screen holds the case: nothing here may write (9.12.1). */
   readOnly?: boolean
   /** Ended automatically after 48 hours; applies while that saved end stands (9.12.1). */
@@ -180,14 +179,7 @@ export function IntraopForm({ defaultValues, defaultTimetable, preop, onSubmit, 
   const [endCorrectionOpen, setEndCorrectionOpen] = useState(false)
   // The chart is the projection of the event log; edits become events (1.4.9).
   const [timelineStartedAt, timelineEndedAt, timelineStartTime, timelineZone] = useWatch({ control, name: ["startedAt", "endedAt", "startTime", "timezone"] })
-  // What was charted on this screen: its picker opens at once, another screen's waits for the device entered there.
-  const [ownEvents] = useState(createOwnEvents)
-  const recordEventOps = useCallback((ops: IntraopEventOps) => {
-    for (const event of ops.add ?? []) ownEvents.add(String(event.id))
-    return sendEventOps?.(ops)
-  }, [ownEvents, sendEventOps])
-  const onEventOps = sendEventOps ? recordEventOps : undefined
-  const isOwnEvent = (event: CoreLogEvent) => ownEvents.has(event.id)
+  const { onEventOps, isOwnEvent } = useOwnEventOps(sendEventOps)
   const { timetable, log: timelineLog, chartStartMs, startedAt: chartStartedAt, onTimetableChange, removeEvent, addEvents } = useIntraopEventTimeline({
     eventLog, startedAt: timelineStartedAt, startTime: timelineStartTime, timezone: timelineZone, endedAt: timelineEndedAt, onEventOps, readOnly, legacyTimetable: safeTimetable,
   })
