@@ -97,6 +97,17 @@ describe("PremedicationPicker in paediatric mode", () => {
     expect(doseField).toHaveProperty("value", "210")
   })
 
+  it("shows the note and the arithmetic of the route chosen, not of the first one (10.19.2)", () => {
+    const view = (route: string, perKg: number) => ({ dose: 100, unit: "mg", min: 10, max: 1000, step: 10, hint: `${perKg} mg/kg ${route}`, pediatric: { kind: "calculated" as const, perKg, unit: "mg", weightUsedKg: 12, basis: "TBW" as const, capped: false, cap: 1000 } })
+    open({ doseForRoute: (_drug: string, route: string) => view(route, route === "IV" ? 7.5 : 15) })
+    fireEvent.click(screen.getByText("Analgesics"))
+    fireEvent.click(screen.getByText("Paracetamol"))
+    fireEvent.click(screen.getByRole("button", { name: "IV" }))
+    expect(screen.getByText("7.5 mg/kg IV")).toBeTruthy()
+    expect(screen.getByText(/7\.5 mg\/kg × 12 kg/)).toBeTruthy()
+    expect(screen.queryByText("15 mg/kg PO")).toBeNull()
+  })
+
   it("keeps identity and routes but opens empty when the governed baseline is unavailable", () => {
     const doseForRoute = vi.fn(() => ({ dose: 180, unit: "mg", min: 100, max: 1000, step: 50, hint: "" }))
     open({ prospectiveGuidanceEnabled: false, doseForRoute })

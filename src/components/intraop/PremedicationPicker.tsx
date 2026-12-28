@@ -30,7 +30,7 @@ export type PremDoseCfg = Omit<PremedicationDrug, "name">
 export type PremedCat = PediatricPremedCategory
 
 /** A drug as it applies to one route: that route's dose, unit, range, step and hint. */
-export type PremedRouteView = { dose: number | null; unit: string; min: number; max: number; step: number; hint: string }
+export type PremedRouteView = { dose: number | null; unit: string; min: number; max: number; step: number; hint: string; pediatric?: PediatricPremedAnnotation }
 
 /**
  * Paediatric provenance per drug: how the dose was reached, or why there is
@@ -123,7 +123,7 @@ export function PremedicationPicker({ label, value, onChange, categories, doses,
 
   const catInfo = categories.find(c => c.category === activeCat)
   const doseCfg = activeDrug && doses[activeDrug] ? { ...doses[activeDrug], ...(routeView ?? {}) } : null
-  const annotation = activeDrug ? annotations[activeDrug] : undefined
+  const annotation = routeView?.pediatric ?? (activeDrug ? annotations[activeDrug] : undefined)
 
   // Compared only with a range that is this patient's: a child the rules gave no dose has none.
   const doseNotice = prospectiveGuidanceEnabled && showDoseGuidance && doseCfg && (!annotation || annotation.kind === "calculated")
@@ -227,8 +227,8 @@ export function PremedicationPicker({ label, value, onChange, categories, doses,
           {prospectiveGuidanceEnabled && showDoseGuidance && annotation?.kind === "calculated" && (
             <p className="text-xs text-sky-600 dark:text-sky-400 -mt-1">
               {annotation.perKg} {annotation.unit}/kg × {annotation.weightUsedKg} kg
-              {annotation.basis === "IBW" ? " (ideal body weight)" : ""}
-              {annotation.capped ? ` — capped at ${annotation.cap} ${annotation.unit}` : ""}
+              {annotation.basis === "IBW" ? locale === "bg" ? " (идеално тегло)" : " (ideal body weight)" : ""}
+              {annotation.capped ? ` — ${locale === "bg" ? "най-много" : "capped at"} ${annotation.cap} ${annotation.unit}` : ""}
             </p>
           )}
           {annotation && annotation.kind !== "calculated" && (
