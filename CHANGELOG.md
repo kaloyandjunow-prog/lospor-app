@@ -1,5 +1,18 @@
 # Changelog - LOSPOR Web App
 
+## [Unreleased]
+
+### Fixed
+
+- **An intraoperative form opened before the case was started takes in what the phone enters**: start, technique, monitoring,
+  airway. It took in the chart's entries only, until the page was loaded again.
+- **The first save of that form no longer empties what the phone entered meanwhile.** It sent the whole form, with an empty
+  technique, position and airway; now only what was entered here goes.
+- **A number typed in a filled cell of the vital signs replaces the one there.** Typing 130 over 100 made 100130, which was
+  refused. Arrow keys still place the cursor inside the number.
+- A pressure or a pulse over 400 is refused with the right reason ("Въведете цяло число от 0 до 400.").
+- The question about a number changed twice says "от друго устройство" when no name is known, not "друг потребител".
+
 ## [10.21.0] - 2026-12-29
 
 Released with Core 10.21.0, API 10.21.0 and PWA 10.21.0.
