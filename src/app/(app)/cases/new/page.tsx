@@ -46,7 +46,7 @@ import { autosaveManager } from "@/lib/autosave-manager"
 import { blockedSaveMessage, failedSaveMessage, withBlockedPreopRejection } from "@/lib/blocked-save-message"
 import { randomId } from "@/lib/random-id"
 import { canProgressAfterSave } from "@lospor/core/save-progression"
-import { hydrateEmptyPostop, requestFinalization } from "./case-finalization"
+import { hydrateEmptyIntraop, hydrateEmptyPostop, hydrateEmptySections, requestFinalization } from "./case-finalization"
 import { saveOutcomeKind } from "@/lib/save-outcome-kind"
 import { usePendingCloseCountdown } from "@/hooks/usePendingCloseCountdown"
 import { submitCaseForReview, submitForReviewMessage, refetchAwaitingReviewAt } from "@/lib/submit-case-for-review"
@@ -264,7 +264,7 @@ function CaseScreen() {
             }
           }
           if (restoredLog.length > 0) setEventLog(restoredLog)
-        }
+        } else hydrateEmptyIntraop(continueId)
         // URL step param wins; fall back to deriving from saved data.
         // `parseInt("abc")` is NaN, and clamping NaN stays NaN — which matched
         // no step at all and rendered an empty page over a real case.
@@ -345,7 +345,7 @@ function CaseScreen() {
         setCaseId(id)
         if (code) setCaseCode(code)
         autosaveManager.hydrateSection(id, "preop", acceptedPayload, preopRevision ?? preopUpdatedAt ?? null)
-        hydrateEmptyPostop(id)
+        hydrateEmptySections(id)
         router.replace(`/cases/new?continue=${id}`, { scroll: false })
         if (firstBlocked) {
           const outcome = await autosaveManager.saveSection(id, "preop", payload, { fullPayload: payload })
