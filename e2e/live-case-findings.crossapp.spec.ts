@@ -158,6 +158,38 @@ test("the phone: a route typed in the search opens the dose on it", async ({ bro
   }
 })
 
+test("the web: New case inside a case opens empty, and the case left behind keeps what was typed last", async ({ browser }) => {
+  const c = await childCase(browser)
+  const page = await c.doctor.newPage()
+  try {
+    await page.addInitScript(() => window.localStorage.setItem("tourCompleted", "1"))
+    await page.goto(`/cases/new?continue=${c.id}&step=0`, { waitUntil: "domcontentloaded" })
+    const weight = page.locator('input[type="number"][value="27"], input[value="27"]').first()
+    await expect(weight).toBeVisible({ timeout: 90_000 })
+    await page.waitForTimeout(3_000)
+    await weight.fill("28")
+    await page.locator('[data-tour="nav-new-case"]').click()
+    await page.waitForURL(url => !url.searchParams.has("continue"))
+    const boxes = () => page.locator("input:visible").evaluateAll(all => all.map(box => (box as HTMLInputElement).value))
+    await expect.poll(async () => (await boxes()).filter(value => ["9", "28", "27", "132"].includes(value))).toEqual([])
+    const weightOf = async () => ((await (await c.doctor.request.get(`/api/cases/${c.id}`)).json()) as { preop: { weightKg: number; ageYears: number } }).preop
+    await expect.poll(async () => (await weightOf()).weightKg, { timeout: 30_000 }).toBe(28)
+    await shot(page, "web-new-case")
+
+    // What is typed now makes a case of its own.
+    await page.locator('input[type="number"]:visible').first().fill("47")
+    await page.waitForURL(url => url.searchParams.has("continue"), { timeout: 30_000 })
+    const madeId = new URL(page.url()).searchParams.get("continue")!
+    expect(madeId).not.toBe(c.id)
+    expect((await weightOf()).ageYears).toBe(9)
+    await expect.poll(boxes).toContain("47")
+    await c.doctor.request.delete(`/api/cases/${madeId}`, { headers: JSON_HEADERS })
+  } finally {
+    await page.goto("about:blank").catch(() => {})
+    await c.close()
+  }
+})
+
 test("the web: a corrected pressure, the same number changed by two, who is here", async ({ browser }) => {
   const c = await childCase(browser)
   const page = await c.doctor.newPage()

@@ -15,6 +15,9 @@
 
 ### Fixed
 
+- **"New case" pressed inside a case opens an empty form.** The earlier patient stayed on screen, and what was typed next was
+  saved into that patient's case.
+- The postoperative form sends its last change when it is left at once.
 - **A corrected blood pressure no longer keeps the mean of the old one**, cuff and arterial line alike. A mean typed by hand stays.
   Until one is typed, the empty box shows the worked-out mean faintly.
 - "Is the case still running?" waits 60 minutes from when something was last entered, also for an earlier hour, and is not asked
