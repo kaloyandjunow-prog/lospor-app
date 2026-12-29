@@ -277,7 +277,7 @@ export function DosingFlyout({
                     formulation={fp.formulation}
                     onFormulationChange={formulation => setFp(f => f ? { ...f, formulation } : f)}
                     value={fp.dose} onValueChange={dose => setFp(f => f ? {...f, dose, unit: laSelected ? "ml" : f.unit} : f)}
-                    valuePlaceholder={copy.dose} notice={notice}
+                    valuePlaceholder={copy.dose} notice={notice} showMass
                     min={br.min} max={br.max} step={br.step}
                     units={!bolusSurface?.unit && !laSelected ? [...DOSE_UNITS] : undefined}
                     unit={fp.unit} onUnitChange={u => setFp(f => f ? {...f, unit: u} : f)}
