@@ -4,6 +4,13 @@
 
 ### Fixed
 
+- **A form left open shows what another device saved just before its own save.** It counted that change as seen and never showed
+  it: a pulse of 88 from the phone in the postoperative form, an airway note in the intraoperative one.
+- **Positions, tools and other lists changed on two devices are put together.** The question is asked only when both changed the
+  same thing. An age is asked about whole, with its unit.
+- A change made elsewhere while the question is open is looked at again; the answer wrote over it.
+- **The case's notes no longer write over a colleague's.** What both added stays; the same text changed on both is asked about.
+  The box shows the notes as they are when it is opened.
 - **An intraoperative form opened before the case was started takes in what the phone enters**: start, technique, monitoring,
   airway. It took in the chart's entries only, until the page was loaded again.
 - **The first save of that form no longer empties what the phone entered meanwhile.** It sent the whole form, with an empty
