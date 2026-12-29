@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+## [10.21.1] - 2026-12-29
+
+Released with Core 10.21.1, API 10.21.1 and PWA 10.21.1.
+
 ### Fixed
 
 - **A form left open shows what another device saved just before its own save.** It counted that change as seen and never showed
