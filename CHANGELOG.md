@@ -12,6 +12,7 @@
   refused. Arrow keys still place the cursor inside the number.
 - A pressure or a pulse over 400 is refused with the right reason ("Въведете цяло число от 0 до 400.").
 - The question about a number changed twice says "от друго устройство" when no name is known, not "друг потребител".
+- The list before closing a case says "Няма течности в картата", not "Няма инфузии", when no fluids are charted.
 
 ## [10.21.0] - 2026-12-29
 
