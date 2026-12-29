@@ -215,7 +215,7 @@ export function DosingFlyout({
               const blocked = doseConfirmProblem({ dose: fp.dose, unitMissing: !fp.unit, strengthMissing: isLA && !fp.concentration,
                 formulationMissing: !!bolusSurface?.formulationOptions.length && !fp.formulation })
               const range = fp.searchOnlyManualEntry ? null : doseSurfaces.doseRangeFor(fp.name, fp.route)
-              const notice = range && doseEntryNotice({ dose: fp.dose, unit: fp.unit, min: range.min, max: range.max, rangeUnit: range.unit, locale: isBg ? "bg" : "en" })?.text
+              const notice = range && doseEntryNotice({ dose: fp.dose, unit: fp.unit, min: range.min, max: range.max, cautionAbove: range.cautionAbove, rangeUnit: range.unit, locale: isBg ? "bg" : "en" })?.text
               const quick = bolusQuickDoses({ isPediatric, ruleValues: bolusSurface?.quickValues, libraryValues: bsurf?.quickValues ?? fp.quickDoses })
               return (
                 <>
