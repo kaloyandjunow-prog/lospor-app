@@ -154,7 +154,7 @@ export default function NewCasePage() {
   const caseLoadingRef = useStepUrlSync(caseId, step, router)
   const savingRef  = useRef(false)
   const { eventLog, setEventLog, applyEventOps, refusal, dismissRefusal } =
-    useCaseEventLog(caseIdRef, t)
+    useCaseEventLog(caseIdRef, t, locale)
   // One idempotency key per form session: a create retried after a network
   // blip (autosave re-fires while caseIdRef is still null) can't double-create.
   const createDraftIdRef = useRef(`web-${randomId()}`)
