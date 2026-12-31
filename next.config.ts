@@ -86,7 +86,11 @@ const nextConfig: NextConfig = {
   ...(isDev ? { allowedDevOrigins: devHosts } : {}),
 
   // Keep local startup light while the UI and API run as separate processes.
-  ...(isDev ? { experimental: { preloadEntriesOnStart: false } } : {}),
+  experimental: {
+    // A photo scan may take 60 s on the server; Next cuts a proxied request at 30 s by default.
+    proxyTimeout: 65_000,
+    ...(isDev ? { preloadEntriesOnStart: false } : {}),
+  },
 
   async rewrites() {
     return {
